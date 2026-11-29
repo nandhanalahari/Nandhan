@@ -178,22 +178,19 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   onFrame()
 
   /* ---------------- adaptive resolution ---------------- */
-  // Average frame interval; if a machine can't keep ~45 fps, render fewer pixels.
+  // One cautious step down, only for a genuinely struggling GPU. A steady ~30 fps is
+  // usually the browser capping frames (Energy Saver, background tabs), which fewer
+  // pixels can't fix; resizing anyway made the whole scene visibly jump each time.
   let frameEma = 1 / 60
   let slowFor = 0
-  let fastFor = 0
+  let adapted = false
   const adapt = (dt: number) => {
-    if (dt <= 0 || dt > 0.25) return
-    frameEma += (dt - frameEma) * 0.08
-    slowFor = frameEma > 1 / 45 ? slowFor + dt : 0
-    fastFor = frameEma < 1 / 57 ? fastFor + dt : 0
-    if (slowFor > 2 && quality > 0.6) {
-      quality = Math.max(0.6, quality - 0.15)
-      slowFor = 0
-      resize()
-    } else if (fastFor > 12 && quality < 1) {
-      quality = Math.min(1, quality + 0.1)
-      fastFor = 0
+    if (adapted || dt <= 0 || dt > 0.25) return
+    frameEma += (dt - frameEma) * 0.05
+    slowFor = frameEma > 1 / 24 ? slowFor + dt : 0
+    if (slowFor > 4) {
+      adapted = true
+      quality = 0.75
       resize()
     }
   }

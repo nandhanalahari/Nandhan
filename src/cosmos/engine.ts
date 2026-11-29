@@ -234,6 +234,52 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   const pinPts: { x: number; y: number; visible: boolean }[] = []
   let pinsWasOn = false
 
+  /* ---------------- ?debug=1: live readout for diagnosing jitter on real machines ---------------- */
+  const dbg = new URLSearchParams(location.search).has('debug')
+    ? (() => {
+        const box = document.createElement('pre')
+        box.style.cssText =
+          'position:fixed;left:8px;bottom:8px;z-index:9999;margin:0;padding:8px 10px;background:rgba(0,0,0,.82);color:#9fd;font:11px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre'
+        document.body.appendChild(box)
+        const hist: Record<string, number[]> = {}
+        let n = 0
+        return (dt: number, p: Pose) => {
+          const v: Record<string, number> = {
+            'dt ms': dt * 1000,
+            fov: camera.fov,
+            'cam x': p.pos.x,
+            'cam y': p.pos.y,
+            'cam z': p.pos.z,
+            sx: p.sx,
+            sy: p.sy,
+            'canvas w': canvas.width,
+            'canvas h': canvas.height,
+            'css W': W,
+            'css H': H,
+            dpr,
+            quality,
+            'lineup mix': LINEUP.mix,
+            'lineup zoom': LINEUP.zoom,
+          }
+          for (const k in v) {
+            const h = (hist[k] ??= [])
+            h.push(v[k])
+            if (h.length > 120) h.shift()
+          }
+          if (n++ % 6) return
+          box.textContent = Object.keys(v)
+            .map((k) => {
+              const h = hist[k]
+              const lo = Math.min(...h)
+              const hi = Math.max(...h)
+              const f = (x: number) => (Math.abs(x) >= 100 ? x.toFixed(1) : x.toFixed(4))
+              return `${k.padEnd(12)} ${f(v[k]).padStart(11)}   range ${f(hi - lo).padStart(10)}${hi - lo > 1e-3 && k !== 'dt ms' ? '  <--' : ''}`
+            })
+            .join('\n')
+        }
+      })()
+    : null
+
   /* ---------------- loop ---------------- */
   let raf = 0
   let last = performance.now()
@@ -304,6 +350,7 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
 
     if (!reduced && arriveT >= 1) adapt(dt)
     applyPose(pose, fovKick)
+    if (dbg) dbg(dt, pose)
 
     // constellation pins: where its stars land on screen, and how arrived we are at the principles stop
     {

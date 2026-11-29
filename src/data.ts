@@ -442,7 +442,7 @@ export const SKILLS: { group: string; items: string[] }[] = [
 export const PRINCIPLES = [
   {
     title: 'Find the better method',
-    body: 'Five hundred Rubik’s cube solves took me from two minutes to forty seconds. My hands didn’t get faster; the method changed.',
+    body: 'Before working harder, I look for a smarter approach. Understanding the problem comes before optimizing it.',
   },
   {
     title: 'Back it with evidence',

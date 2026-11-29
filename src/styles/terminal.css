@@ -374,3 +374,13 @@ button.console__light--close:focus-visible {
   height: 34px;
   padding: 0 14px;
 }
+
+/* still stars + shooting stars behind Experience and About (over the dimmed 3D layer) */
+.starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

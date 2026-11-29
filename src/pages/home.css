@@ -721,24 +721,16 @@
 /* ---------------------------------------------------------- principles */
 
 .principles {
-  --u: clamp(8px, 2vh, 20px);
-}
-
-.principles .stop__col {
-  align-self: stretch;
-  display: flex;
-}
-
-.principles .stop__panel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  padding-block: clamp(8px, 3vh, 40px);
+  position: relative;
 }
 
 .principles__head {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+  justify-self: center;
+  width: 100%;
+  margin-top: clamp(8px, 4vh, 48px);
   text-align: center;
 }
 
@@ -746,76 +738,123 @@
   margin-top: 12px;
 }
 
-.principles__row {
-  position: relative;
+/* plain list: phones and narrow screens */
+.principles__list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-template-rows: auto auto auto;
-}
-
-.principles__lines {
-  position: absolute;
-  left: 3.5px;
-  top: 3.5px;
-  width: 100%;
-  height: calc(4 * var(--u));
-  overflow: visible;
-  pointer-events: none;
-}
-
-.principles__lines line {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-  stroke-dasharray: 2 6;
-}
-
-.principle {
-  display: grid;
-  grid-row: span 3;
-  grid-template-rows: subgrid;
-  align-content: start;
-  padding-right: clamp(20px, 2.4vw, 40px);
-}
-
-.principle__hang {
-  position: relative;
-  height: calc(4 * var(--u) + 56px);
-}
-
-.principle__star {
-  position: absolute;
-  left: 0;
-  top: calc(var(--k) * var(--u));
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--star);
-  box-shadow:
-    0 0 0 4px var(--ion-soft),
-    0 0 16px var(--ion);
-}
-
-.principle__thread {
-  position: absolute;
-  left: 3px;
-  top: calc(var(--k) * var(--u) + 14px);
-  bottom: 12px;
-  width: 1px;
-  background: linear-gradient(var(--line-strong), var(--line));
+  gap: 22px;
+  margin-top: 28px;
+  list-style: none;
 }
 
 .principle__title {
-  font-size: var(--t-lg);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  font-size: 1.125rem;
 }
 
 .principle__body {
-  margin-top: 12px;
+  margin-top: 6px;
   color: var(--dust);
-  font-size: var(--t-sm);
   line-height: 1.55;
+}
+
+/* desktop: each principle hangs from its star in the 3D constellation */
+.pins {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .principles__list {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pins {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: block;
+    pointer-events: none;
+    opacity: min(1, calc(var(--on, 0) * 3));
+  }
+
+  .pin {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    visibility: hidden;
+    will-change: transform;
+  }
+
+  /* a ring of light around the real star */
+  .pin__halo {
+    position: absolute;
+    left: -15px;
+    top: -15px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(140, 190, 255, 0.55);
+    border-radius: 50%;
+    box-shadow: 0 0 18px rgba(74, 158, 255, 0.35);
+    opacity: var(--k, 0);
+    transform: scale(calc(0.4 + 0.6 * var(--k, 0)));
+  }
+
+  /* the thread grows down from the star */
+  .pin__thread {
+    position: absolute;
+    left: -0.5px;
+    top: 16px;
+    width: 1px;
+    height: 34px;
+    background: linear-gradient(180deg, rgba(140, 190, 255, 0.7), rgba(140, 190, 255, 0.15));
+    transform-origin: top;
+    transform: scaleY(var(--k, 0));
+  }
+
+  .pin__card {
+    position: absolute;
+    left: -110px;
+    top: 58px;
+    width: 220px;
+    text-align: center;
+    opacity: var(--k, 0);
+    transform: translateY(calc((1 - var(--k, 0)) * 10px));
+  }
+
+  /* hanging up: thread rises from the star, card sits above it */
+  .pin--up .pin__thread {
+    top: auto;
+    bottom: 16px;
+    transform-origin: bottom;
+  }
+
+  .pin--up .pin__card {
+    top: auto;
+    bottom: 58px;
+    transform: translateY(calc((1 - var(--k, 0)) * -10px));
+  }
+
+  .pin__title {
+    color: var(--star);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-shadow: 0 1px 14px rgba(6, 6, 14, 0.9);
+  }
+
+  .pin__body {
+    margin-top: 8px;
+    color: var(--dust);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    text-shadow: 0 1px 12px rgba(6, 6, 14, 0.95);
+  }
 }
 
 /* ------------------------------------------------------------- contact */

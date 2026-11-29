@@ -29,7 +29,7 @@ const SOCIAL = [
   { label: 'Devpost', href: LINKS.devpost },
 ]
 
-/** The pulsar: the last stop, where the visitor sends a signal back. */
+/** The pulsar: the last stop, with the email front and centre. */
 export default function Contact() {
   const ref = useRef<HTMLElement>(null)
   useCosmosStop(ref, 'contact', sideOf('contact'), 0.35)
@@ -66,7 +66,6 @@ export default function Contact() {
           {PROFILE.status}
         </p>
 
-        <p className="contact__prompt muted">Send a signal</p>
         <div className="contact__email">
           <a href={LINKS.email} className="contact__address">
             {LINKS.emailAddress}

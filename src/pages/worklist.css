@@ -84,9 +84,10 @@
   box-shadow: none;
 }
 
-.wl__planet:focus-visible .wl__orb {
-  outline: 1px solid var(--ion);
-  outline-offset: 10px;
+/* keyboard focus: the planet's own aura brightens (engine) and its name lights up; no ring */
+.wl__planet:focus-visible .wl__name {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
 }
 
 /* ---------- an open world: the stage it is framed in, and its console ---------- */
@@ -250,9 +251,6 @@
   color: var(--ion);
 }
 
-.wl__planet:hover .wl__orb {
-  box-shadow: 0 0 0 1px rgba(74, 158, 255, 0.35), 0 0 40px rgba(74, 158, 255, 0.18);
-}
 
 
 /* ---------- phones and tablets: the world sits at the top, the console below it ---------- */

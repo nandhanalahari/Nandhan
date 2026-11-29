@@ -59,6 +59,8 @@ export interface Env {
   odo: Vector3
   /** 0..1: dropping out of hyperspace. Stars streak radially, exposure blooms. */
   warp: number
+  /** Render the galaxy volume at full resolution (the brief arrival zoom), so it can't crawl. */
+  crisp: boolean
 }
 
 export interface Universe {
@@ -321,7 +323,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
   // Kolana
   {
     const scanU = { uScan: { value: 0 }, uScanDir: { value: 1 } }
-    const b = body('kolana', (f) => solid(G.kolanaFrag, scanU, f), { tilt: [0.28, -0.3], spin: 0.022, glow: 0x6a58e6, glowGain: 0.08, halo: [0x7a86ff, 0.05, 0.55] })
+    const b = body('kolana', (f) => solid(G.kolanaFrag, scanU, f), { tilt: [0.28, -0.3], spin: 0.022, glow: 0x3fa9b8, glowGain: 0.08, halo: [0x7a86ff, 0.05, 0.55] })
     const u = { value: 0.32 }
     b.gains.push({ u, base: 0.32 })
     const ring = add(b.spinner.parent!, new Mesh(keep(new TorusGeometry(1, 0.0028, 6, 200)), light(G.flatVert, G.flatFrag, { uColor: { value: srgb(0xbefff0) }, uGain: u })), 3)
@@ -500,6 +502,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
   const axis = new Vector3()
 
   let camRef: PerspectiveCamera | null = null
+  let crisp = false
   let rtW = 0
   let rtH = 0
   // inside the disc every ray is a long shallow march and the image is soft anyway: render it smaller
@@ -512,7 +515,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
   function prepass(renderer: WebGLRenderer) {
     const c = camRef
     if (!c) return
-    const k = volScale * (lowRes ? 0.6 : 1)
+    const k = crisp ? 1 : volScale * (lowRes ? 0.6 : 1)
     volU.uSteps.value = (lowPower ? 7 : 10) - (lowRes ? 2 : 0)
     const w = Math.max(2, Math.round(((uHalfRes.value.x * 2) / uDpr.value) * k))
     const hh = Math.max(2, Math.round(((uHalfRes.value.y * 2) / uDpr.value) * k))
@@ -576,6 +579,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     volU.uNear.value = 0.06 + 0.16 * (1 - smooth(0.003, 0.014, hN))
     cloudU.uGain.value = Math.pow(exposure, 0.85) * (1 + flash)
     camRef = env.camera
+    crisp = env.crisp
     // resolved-star brightness falls off relative to how far we are from the galaxy as a whole
     galStarsU.uRef.value = Math.min(4500, Math.max(500, 0.38 * Math.hypot(rho, h)))
     galStarsU.uVel.value.copy(env.vel)
@@ -584,7 +588,9 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     const streak = Math.min(maxPoint * 0.6, 150 * env.dpr)
     galStarsU.uMaxStreak.value = fieldU.uMaxStreak.value = streak
     domeU.uMaxStreak.value = Math.min(maxPoint * 0.6, 260 * env.dpr) * env.warp
-    galStarsU.uWarp.value = env.warp * 0.5
+    // the galaxy's own stars never streak: their tails point at screen centre, and the galaxy
+    // sits right of it, so streaking smeared it left and it then slid back into place (a visible shake)
+    galStarsU.uWarp.value = 0
     domeU.uWarp.value = env.warp * 0.35
     fieldU.uWarp.value = env.warp * 0.35
     galStarsU.uGain.value = 1 + 0.8 * flash
@@ -635,10 +641,11 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
         for (const g of b.gains) g.u.value = g.base * b.fade.value
         // far away a world is a point of light: keep the glow a few pixels wide and let it carry the colour
         const minSize = (2.2 * env.dpr * dist) / env.px
-        b.glowU.uSize.value = Math.max(b.glowSize * k, minSize)
+        // hover aura: the glow swells a little in the planet's own colour
+        b.glowU.uSize.value = Math.max(b.glowSize * k, minSize) * (1 + 0.3 * b.hot.value)
         // hovering a world in the row brightens its glow; nothing moves
         settle(b.hot, LINEUP.hover === b.id && mix > 0.5 ? 1 : 0)
-        b.glowU.uGain.value = (b.glowGain * (1 + 5 * smooth(6, 1.2, pxR / env.dpr)) + 0.22 * b.hot.value) * b.fade.value
+        b.glowU.uGain.value = (b.glowGain * (1 + 5 * smooth(6, 1.2, pxR / env.dpr)) + 0.4 * b.hot.value) * b.fade.value
       }
       // lighthouse: the beam axis precesses around the spin axis
       settle(pulsarFade, clearOfText(env, 'contact', ORIGIN, 2.5, dSys) * (1 - LINEUP.mix))

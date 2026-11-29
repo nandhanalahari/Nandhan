@@ -1,6 +1,7 @@
 import { EXPERIENCE, LINKS, PROFILE } from '../data'
 import { useCosmosPark } from '../cosmos/journey'
 import { useTitle } from '../hooks'
+import Starfield from '../components/Starfield'
 import './about.css'
 
 /**
@@ -47,10 +48,11 @@ function Portrait() {
 
 export default function About() {
   useTitle('About')
-  useCosmosPark('principles', 'center', 0.9)
+  useCosmosPark('principles', 'center', 1)
 
   return (
     <div className="about container">
+      <Starfield />
       <section className="about__hero" aria-labelledby="about-title">
         <div className="about__copy">
           <p className="about__hi">Hi, I’m {PROFILE.short}.</p>

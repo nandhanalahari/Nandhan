@@ -240,8 +240,11 @@ export function stopPose(out: Pose, stop: StopId, side: Side, v: View): Pose {
       break
     }
     case 'principles': {
-      const frac = v.narrow ? Math.min(0.86 * v.aspect, 0.36) : Math.min(0.5, 0.42 * v.aspect)
+      // desktop: wide enough that a principle can hang from each star without crowding
+      const frac = v.narrow ? Math.min(0.86 * v.aspect, 0.36) : Math.min(0.95, 0.56 * v.aspect)
       aim(out, CONSTELLATION.center, v1.copy(CONSTELLATION.dir).multiplyScalar(-1), fit(CONSTELLATION.radius, frac), CONSTELLATION.up, 0)
+      // desktop: sit the figure below the section heading, leaving room for cards above its high stars
+      if (!v.narrow) out.sy = -0.14
       break
     }
     case 'contact': {

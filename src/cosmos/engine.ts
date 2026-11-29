@@ -1,5 +1,5 @@
 import { Color, PerspectiveCamera, Vector3, WebGLRenderer } from 'three'
-import { cosmos, type CosmosFrame } from './journey'
+import { cosmos, publishPins, type CosmosFrame } from './journey'
 import {
   FOV,
   LINEUP,
@@ -20,6 +20,7 @@ import {
   type View,
 } from './layout'
 import { buildUniverse, type Env } from './universe'
+import { CONSTELLATION } from './layout'
 
 /**
  * The render loop. Reads the camera target from `cosmos.frame()` every frame,
@@ -29,13 +30,16 @@ import { buildUniverse, type Env } from './universe'
 
 const NEAR_BOX = 2400 // near-field star cube edge, must match starsVert mode 2
 const ARRIVE_S = 1.8
+// No lens zoom on arrival: the galaxy sits off-centre, so any zoom slides it
+// sideways, and on a busy first load that slide stutters (reads as shaking).
+const ARRIVE_KICK = 0
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3)
 const HOP_S = 0.7
 const GLANCE_S = 0.45
 /** Lineup: worlds leaving their orbits for the row (matches the hop), and the glide in to one world. */
 const LINEUP_MIX_S = HOP_S
 const LINEUP_GLIDE_S = 1.15
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 4)
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
@@ -183,11 +187,11 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     frameEma += (dt - frameEma) * 0.08
     slowFor = frameEma > 1 / 45 ? slowFor + dt : 0
     fastFor = frameEma < 1 / 57 ? fastFor + dt : 0
-    if (slowFor > 0.8 && quality > 0.6) {
+    if (slowFor > 2 && quality > 0.6) {
       quality = Math.max(0.6, quality - 0.15)
       slowFor = 0
       resize()
-    } else if (fastFor > 5 && quality < 1) {
+    } else if (fastFor > 12 && quality < 1) {
       quality = Math.min(1, quality + 0.1)
       fastFor = 0
       resize()
@@ -207,6 +211,7 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     velN: new Vector3(),
     odo: new Vector3(),
     warp: 0,
+    crisp: false,
   }
   const prevPos = new Vector3()
   let havePrev = false
@@ -224,6 +229,10 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
     camera.updateMatrixWorld()
   }
+
+  const pinV = new Vector3()
+  const pinPts: { x: number; y: number; visible: boolean }[] = []
+  let pinsWasOn = false
 
   /* ---------------- loop ---------------- */
   let raf = 0
@@ -283,18 +292,35 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
 
     // arrival: drop out of hyperspace, a wide streaking FOV settling with a slight overshoot
     if (arriveT < 0) {
-      fovKick += 0.9
+      fovKick += ARRIVE_KICK
       warp = 1
     } else if (arriveT < 1) {
       arriveT = Math.min(1, arriveT + dt / ARRIVE_S)
-      const e = easeOut(arriveT)
-      fovKick += 0.9 * (1 - e) - 0.04 * Math.sin(Math.PI * clamp01(arriveT * 1.4))
+      // one clean ease, no overshoot: an overshoot reads as the galaxy wobbling
+      fovKick += ARRIVE_KICK * (1 - easeOutCubic(arriveT))
       // streaks collapse into points within the first ~0.6 s; the exposure bloom settles with the lens
       warp = Math.pow(1 - clamp01(arriveT * 1.6), 2.2)
     }
 
     if (!reduced && arriveT >= 1) adapt(dt)
     applyPose(pose, fovKick)
+
+    // constellation pins: where its stars land on screen, and how arrived we are at the principles stop
+    {
+      const atPrinciples =
+        f.from === 'principles' && f.to === 'principles' ? 1 : f.to === 'principles' ? f.t : f.from === 'principles' ? 1 - f.t : 0
+      if (atPrinciples > 0.001 || pinsWasOn) {
+        for (let i = 0; i < CONSTELLATION.stars.length; i++) {
+          pinV.copy(CONSTELLATION.stars[i]).project(camera)
+          const pt = pinPts[i] ?? (pinPts[i] = { x: 0, y: 0, visible: false })
+          pt.x = ((pinV.x + 1) / 2) * W
+          pt.y = ((1 - pinV.y) / 2) * H
+          pt.visible = pinV.z < 1 && pinV.z > -1
+        }
+        publishPins(pinPts, atPrinciples)
+        pinsWasOn = atPrinciples > 0.001
+      }
+    }
 
     // dim: CSS opacity on the canvas, eased
     dim += (f.dim - dim) * (reduced ? 1 : 1 - Math.exp(-dt * 4))
@@ -313,6 +339,7 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
       ((camera.position.z / NEAR_BOX) % 1 + 1) % 1,
     )
     env.warp = warp
+    env.crisp = arriveT >= 0 && arriveT < 1
     env.time = clock
     env.dt = reduced ? 0 : dt
     env.dpr = dpr

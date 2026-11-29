@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { EXPERIENCE, PROFILE, PUBLICATION, type Role } from '../data'
 import { useCosmosPark } from '../cosmos/journey'
 import { useTitle } from '../hooks'
+import Starfield from '../components/Starfield'
 import './experience.css'
 
 /**
@@ -179,10 +180,11 @@ function FlightLine() {
 
 export default function Experience() {
   useTitle('Experience')
-  useCosmosPark('principles', 'center', 0.9)
+  useCosmosPark('principles', 'center', 1)
 
   return (
     <div className="xp">
+      <Starfield />
       <header className="xp__head container">
         <h1 className="xp__title">Experience</h1>
         <p className="xp__lede">Research labs, student engineering teams, and a nonprofit client. Scroll to fly the route.</p>

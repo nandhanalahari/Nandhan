@@ -329,3 +329,30 @@ function subscribeActive(l: () => void) {
 export function useActiveStop(): StopId {
   return useSyncExternalStore(subscribeActive, () => active)
 }
+
+/* ------------------------------------------------- constellation pins */
+
+/** Where each constellation star sits on screen (CSS px), and how arrived the camera is there (0..1). */
+export interface Pins {
+  pts: { x: number; y: number; visible: boolean }[]
+  on: number
+}
+
+const pins: Pins = { pts: [], on: 0 }
+const pinListeners = new Set<(p: Pins) => void>()
+
+/** Engine side: publish the projected stars once per frame. */
+export function publishPins(pts: Pins['pts'], on: number) {
+  pins.pts = pts
+  pins.on = on
+  pinListeners.forEach((l) => l(pins))
+}
+
+/** Page side: called every frame with the latest pins (write to the DOM directly; don't set React state). */
+export function onPins(l: (p: Pins) => void) {
+  pinListeners.add(l)
+  l(pins)
+  return () => {
+    pinListeners.delete(l)
+  }
+}

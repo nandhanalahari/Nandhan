@@ -1,63 +1,75 @@
-import { useRef, type CSSProperties } from 'react'
+import { useEffect, useRef } from 'react'
 import { PRINCIPLES } from '../../data'
-import { useCosmosStop } from '../../cosmos/journey'
+import { onPins, useCosmosStop } from '../../cosmos/journey'
 import { sideOf } from './stops'
 
 /**
- * How high each star sits, in quarter steps of the hang zone (0 = top, 4 = bottom).
- * The same numbers place the stars and draw the lines between them.
+ * How I work: the four principles hang from the four stars of the real 3D
+ * constellation. The engine publishes where each star lands on screen every
+ * frame; each principle is pinned under its star by a thread that grows as the
+ * camera arrives. Phones (and no WebGL) get a plain list.
  */
-const HEIGHTS = [2, 0, 4, 1]
-const heightOf = (i: number) => HEIGHTS[i % HEIGHTS.length]
-const pct = (n: number) => `${n}%`
 
-const segments = PRINCIPLES.slice(1).map((_, i) => ({
-  x1: pct((i * 100) / PRINCIPLES.length),
-  y1: pct(heightOf(i) * 25),
-  x2: pct(((i + 1) * 100) / PRINCIPLES.length),
-  y2: pct(heightOf(i + 1) * 25),
-}))
+/** Which way each card hangs from its star, so neighbours don't collide. */
+// stars 1 and 3 sit high in the figure: their cards hang above; 0 and 2 hang below
+const HANG = [1, -1, 1, -1] // 1 = below the star, -1 = above
 
-/** A four-star constellation; each principle hangs from one of its stars. */
 export default function Principles() {
   const ref = useRef<HTMLElement>(null)
-  useCosmosStop(ref, 'principles', sideOf('principles'), 0.55)
+  const layer = useRef<HTMLDivElement>(null)
+  useCosmosStop(ref, 'principles', sideOf('principles'), 0.35)
+
+  useEffect(() => {
+    const el = layer.current
+    if (!el) return
+    const items = [...el.querySelectorAll<HTMLElement>('.pin')]
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return onPins(({ pts, on }) => {
+      const wide = window.innerWidth >= 1024
+      el.style.setProperty('--on', String(wide ? on : 0))
+      if (!wide) return
+      items.forEach((it, i) => {
+        const p = pts[i]
+        if (!p) return
+        // each star comes alive in turn as the camera settles in
+        const k = reduced ? (on > 0.5 ? 1 : 0) : Math.min(1, Math.max(0, (on - 0.55 - i * 0.07) / 0.25))
+        it.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`
+        it.style.setProperty('--k', k.toFixed(3))
+        it.style.visibility = p.visible && k > 0.001 ? 'visible' : 'hidden'
+      })
+    })
+  }, [])
 
   return (
-    <section
-      ref={ref}
-      id="principles"
-      className="stop stop--body-center principles"
-      aria-labelledby="principles-title"
-      tabIndex={-1}
-    >
-      <div className="stop__col">
-        <div className="stop__panel">
-          <header className="principles__head" data-reveal>
-            <h2 id="principles-title" className="stop__title">
-              How I work
-            </h2>
-            <p className="principles__lede muted">Four fixed points I steer by.</p>
-          </header>
+    <section ref={ref} id="principles" className="stop stop--body-center principles" aria-labelledby="principles-title" tabIndex={-1}>
+      <header className="principles__head">
+        <h2 id="principles-title" className="stop__title">
+          How I work
+        </h2>
+      </header>
 
-          <div className="principles__row">
-            <svg className="principles__lines" aria-hidden="true" focusable="false">
-              {segments.map((s) => (
-                <line key={s.x1} {...s} />
-              ))}
-            </svg>
-            {PRINCIPLES.map((p, i) => (
-              <article key={p.title} className="principle" style={{ '--k': heightOf(i) } as CSSProperties}>
-                <div className="principle__hang" aria-hidden="true">
-                  <span className="principle__star" />
-                  <span className="principle__thread" />
-                </div>
-                <h3 className="principle__title">{p.title}</h3>
-                <p className="principle__body">{p.body}</p>
-              </article>
-            ))}
+      {/* the real content: a plain list (phones, screen readers) */}
+      <ul className="principles__list">
+        {PRINCIPLES.map((p) => (
+          <li key={p.title}>
+            <h3 className="principle__title">{p.title}</h3>
+            <p className="principle__body">{p.body}</p>
+          </li>
+        ))}
+      </ul>
+
+      {/* desktop: the same principles pinned to the constellation's stars */}
+      <div ref={layer} className="pins" aria-hidden="true">
+        {PRINCIPLES.map((p, i) => (
+          <div key={p.title} className={`pin${HANG[i] < 0 ? ' pin--up' : ''}`}>
+            <span className="pin__halo" />
+            <span className="pin__thread" />
+            <div className="pin__card">
+              <p className="pin__title">{p.title}</p>
+              <p className="pin__body">{p.body}</p>
+            </div>
           </div>
-        </div>
+        ))}
       </div>
     </section>
   )

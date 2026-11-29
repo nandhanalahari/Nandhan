@@ -132,20 +132,34 @@
 .wp__label {
   position: absolute;
   top: 50%;
-  left: calc(100% + 2px);
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  left: calc(50% + 16px);
   text-align: left;
   white-space: nowrap;
+}
+
+/* the name is centred on the dot; the year hangs just below it */
+.wp__name {
+  display: block;
+  line-height: 1;
   transform: translateY(-50%);
+}
+
+.wp__year {
+  position: absolute;
+  top: calc(50% + 2px);
+  left: 0;
+  line-height: 1;
 }
 
 .wp.is-right .wp__label {
   left: auto;
-  right: calc(100% + 2px);
-  align-items: flex-end;
+  right: calc(50% + 16px);
   text-align: right;
+}
+
+.wp.is-right .wp__year {
+  left: auto;
+  right: 0;
 }
 
 .wp__name {

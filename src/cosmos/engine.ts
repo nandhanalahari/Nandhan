@@ -1,6 +1,24 @@
 import { Color, PerspectiveCamera, Vector3, WebGLRenderer } from 'three'
 import { cosmos, type CosmosFrame } from './journey'
-import { FOV, blendPose, copyPose, makePose, pathPose, type Pose, type View } from './layout'
+import {
+  FOV,
+  LINEUP,
+  LINEUP_IDS,
+  LINEUP_LENS,
+  blendPose,
+  copyPose,
+  dollyPose,
+  isLineupId,
+  lineupFocusPose,
+  lineupPose,
+  makePose,
+  pathPose,
+  placeLineupBody,
+  type LineupId,
+  type LineupSlotRect,
+  type Pose,
+  type View,
+} from './layout'
 import { buildUniverse, type Env } from './universe'
 
 /**
@@ -13,6 +31,9 @@ const NEAR_BOX = 2400 // near-field star cube edge, must match starsVert mode 2
 const ARRIVE_S = 1.8
 const HOP_S = 0.7
 const GLANCE_S = 0.45
+/** Lineup: worlds leaving their orbits for the row (matches the hop), and the glide in to one world. */
+const LINEUP_MIX_S = HOP_S
+const LINEUP_GLIDE_S = 1.15
 
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 4)
 const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
@@ -40,8 +61,8 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   }
   const gl = renderer.getContext()
   const maxPoint = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) as Float32Array)[1] || 64
-  // the page background (--void, #060a14), so the canvas edge matches the CSS around it
-  renderer.setClearColor(new Color(0x060a14), 1)
+  // the page background (--void, #06060e), so the canvas edge matches the CSS around it
+  renderer.setClearColor(new Color(0x06060e), 1)
   renderer.autoClear = true
   const canvas = renderer.domElement
   canvas.className = 'cosmos__canvas'
@@ -85,7 +106,40 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   let dim = cosmos.frame().dim
   let dirty = true
 
-  const frameTarget = (f: CosmosFrame, out: Pose) => pathPose(out, f.from, f.fromSide, f.to, f.toSide, f.t, view)
+  /* ---------------- lineup (/work) ---------------- */
+  let mixT = 0 // linear 0..1; LINEUP.mix is its eased value
+  const glideFrom = makePose()
+  let glide = { t: 1, anchor: null as LineupId | null, zoomFrom: 0, zoomTo: 0 }
+  const lineupFocus = (f: CosmosFrame): LineupId | null => (f.lineup && isLineupId(f.lineup.focus) ? f.lineup.focus : null)
+  // Each world is drawn inside the element the page laid out for it; an open world inside the stage.
+  let stage: LineupSlotRect | null = null
+  const stageRect = { nx: 0, ny: 0, ry: 0 }
+  const toNdc = (r: DOMRect, out: LineupSlotRect) => {
+    out.nx = ((r.left + r.width / 2) / W) * 2 - 1
+    out.ny = 1 - ((r.top + r.height / 2) / H) * 2
+    out.ry = Math.min(r.width, r.height) / H
+    return out
+  }
+  const slotRect = { nx: 0, ny: 0, ry: 0 }
+  const readSlots = () => {
+    const st = cosmos.lineupStageEl()
+    const sr = st?.getBoundingClientRect()
+    stage = sr && sr.width >= 1 ? toNdc(sr, stageRect) : null
+    const slots = cosmos.lineupSlots()
+    for (const id of LINEUP_IDS) {
+      const el = slots.get(id)
+      if (!el) continue
+      const r = el.getBoundingClientRect()
+      if (r.width < 1) continue
+      placeLineupBody(id, toNdc(r, slotRect), view)
+    }
+  }
+
+  const frameTarget = (f: CosmosFrame, out: Pose) => {
+    if (!f.lineup) return pathPose(out, f.from, f.fromSide, f.to, f.toSide, f.t, view)
+    const id = lineupFocus(f)
+    return id ? lineupFocusPose(out, id, view, stage) : lineupPose(out)
+  }
 
   const offArrive = cosmos.onArrive(() => {
     if (arriveT < 0) arriveT = 0
@@ -95,11 +149,22 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   const onFrame = () => {
     dirty = true
     const f = cosmos.frame()
-    const key = f.journey ? 'journey' : `${f.from}:${f.fromSide}`
+    const key = f.lineup ? `lineup:${f.lineup.focus ?? ''}` : f.journey ? 'journey' : `${f.from}:${f.fromSide}`
     if (key !== lastKey) {
+      const id = lineupFocus(f)
+      if (f.lineup && lastKey.startsWith('lineup:')) {
+        // in the row: one deliberate glide, in to a world or back out to the row
+        const was = lastKey.slice(7)
+        copyPose(glideFrom, hop.t < 1 ? tmp : shown)
+        glide = { t: reduced || !hasShown ? 1 : 0, anchor: id ?? (isLineupId(was) ? was : null), zoomFrom: LINEUP.zoom, zoomTo: id ? 1 : 0 }
+        if (!glide.anchor) glide.t = 1
+        lastKey = key
+        return
+      }
+      if (f.lineup) glide = { t: 1, anchor: id, zoomFrom: id ? 1 : 0, zoomTo: id ? 1 : 0 }
       if (lastKey && hasShown && !reduced) {
         copyPose(hopFrom, shown)
-        const glancing = !f.journey && lastKey !== 'journey' && !lastKey.startsWith('galaxy')
+        const glancing = !f.journey && !f.lineup && lastKey !== 'journey' && !lastKey.startsWith('galaxy') && !lastKey.startsWith('lineup')
         hop = { t: 0, dur: glancing ? GLANCE_S : HOP_S, warp: glancing ? 0 : 1 }
       }
       lastKey = key
@@ -149,7 +214,8 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
   const applyPose = (p: Pose, fovKick: number) => {
     camera.position.copy(p.pos)
     camera.quaternion.copy(p.quat)
-    camera.fov = FOV * (1 + fovKick)
+    // the lineup is shot on a longer lens, eased in with the worlds
+    camera.fov = FOV * (1 + (LINEUP_LENS - 1) * LINEUP.mix) * (1 + fovKick)
     camera.updateProjectionMatrix()
     // principal-point shift: where the optical axis lands on screen (keeps bodies undistorted)
     const m = camera.projectionMatrix.elements
@@ -172,13 +238,33 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     if (!reduced) clock += dt
 
     const f = cosmos.frame()
+
+    // lineup: carry the worlds from their orbits into the row (or back), then lay them out
+    const mixTo = f.lineup ? 1 : 0
+    mixT = !hasShown || reduced ? mixTo : mixTo > mixT ? Math.min(1, mixT + dt / LINEUP_MIX_S) : Math.max(0, mixT - dt / LINEUP_MIX_S)
+    LINEUP.mix = easeIO(mixT)
+    if (f.lineup) readSlots()
+    LINEUP.hover = f.lineup && isLineupId(f.lineup.hover) ? f.lineup.hover : null
+
     frameTarget(f, target)
 
     // glide: exponential approach in pose space (blendPose handles huge zoom ranges geometrically)
     if (!hasShown || reduced) {
       copyPose(shown, target)
       hasShown = true
+      LINEUP.zoom = glide.zoomTo
+      LINEUP.focus = glide.anchor
+    } else if (f.lineup && glide.t < 1 && glide.anchor) {
+      glide.t = Math.min(1, glide.t + dt / LINEUP_GLIDE_S)
+      const e = easeIO(glide.t)
+      dollyPose(shown, glideFrom, target, LINEUP.bodies[glide.anchor].pos, e, view)
+      LINEUP.zoom = glide.zoomFrom + (glide.zoomTo - glide.zoomFrom) * e
+      LINEUP.focus = glide.anchor
     } else {
+      if (f.lineup) {
+        LINEUP.zoom = glide.zoomTo
+        LINEUP.focus = glide.anchor
+      }
       const k = 1 - Math.exp(-dt * (f.journey ? 7 : 9))
       blendPose(tmp, shown, target, k)
       copyPose(shown, tmp)
@@ -244,7 +330,7 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
       canvas.classList.add('is-ready')
     }
 
-    const settling = hop.t < 1 || (arriveT >= 0 && arriveT < 1)
+    const settling = hop.t < 1 || (arriveT >= 0 && arriveT < 1) || glide.t < 1 || (mixT > 0 && mixT < 1)
     if (!document.hidden && (!reduced || dirty || settling)) raf = requestAnimationFrame(tick)
   }
 
@@ -262,6 +348,13 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     } else kick()
   }
   document.addEventListener('visibilitychange', onVis)
+  // lined-up worlds ride on their slots: when the page scrolls, draw them where the slots went
+  const onScroll = () => {
+    if (!cosmos.frame().lineup) return
+    dirty = true
+    kick()
+  }
+  window.addEventListener('scroll', onScroll, { passive: true })
   const ro = new ResizeObserver(() => {
     resize()
     kick()
@@ -287,6 +380,7 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     offKick()
     ro.disconnect()
     document.removeEventListener('visibilitychange', onVis)
+    window.removeEventListener('scroll', onScroll)
     canvas.removeEventListener('webglcontextlost', onLost)
     universe.dispose()
     renderer.dispose()

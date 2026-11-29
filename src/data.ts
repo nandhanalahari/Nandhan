@@ -46,6 +46,8 @@ export interface Project {
   award?: string
   /** Rank-like short form for compact UI, e.g. "2nd". */
   badge?: string
+  /** The award without the venue, for chips that sit next to the venue. */
+  honor?: string
   tagline: string
   /** 2–3 sentence problem framing. */
   problem: string
@@ -70,6 +72,7 @@ export const PROJECTS: Project[] = [
     venue: 'HackUTD 2026, NMC² track',
     award: '2nd place, HackUTD 2026 (NMC² track)',
     badge: '2nd',
+    honor: '2nd place',
     tagline: 'Schedules GPU data-center maintenance at market prices without overheating the hall.',
     problem:
       'GPU compute is now a priced commodity. H100 rentals swing from $2.31 to $4.95 an hour across providers, yet operators still run maintenance as soon as possible, blind to what those GPU-hours are worth that day. Worse, the naive schedule takes two cooling units in neighboring zones down at the same time, and both zones overheat.',
@@ -93,7 +96,7 @@ export const PROJECTS: Project[] = [
     ],
     role: 'I built the maintenance planner and its thermal-aware optimizer, wired in real GPU market prices, and built the Three.js data hall, price charts, hourly cost drill-down, and week report.',
     metrics: [
-      { value: '42.8%', label: 'lower weekly cost than ASAP ($13.6K saved)' },
+      { value: '42.8%', label: 'lower weekly cost than ASAP' },
       { value: '0 vs 5', label: 'overheats, optimized vs ASAP' },
       { value: '0 / 100', label: 'unseen seeded weeks with an overheat' },
       { value: '~17 ms', label: 'to build and simulate a full week plan' },
@@ -129,6 +132,7 @@ export const PROJECTS: Project[] = [
     venue: 'EPPS × American Airlines Data Challenge',
     award: '1st of 50+ teams, EPPS × American Airlines Data Challenge',
     badge: '1st',
+    honor: '1st of 50+ teams',
     tagline: 'A predictive risk engine for airline crew scheduling.',
     problem:
       'Crew schedules fail in cascades: one delayed leg propagates downstream, pushes a crew past federal duty limits, and strands them away from their next departure. NavRisk scores that risk before it happens, while there is still time to re-sequence.',
@@ -164,6 +168,7 @@ export const PROJECTS: Project[] = [
     venue: 'HackHCC',
     award: 'Best Use of Solana, HackHCC',
     badge: 'Best',
+    honor: 'Best Use of Solana',
     tagline: 'Pay someone by pointing your camera at them and saying how much.',
     problem:
       'Crypto payments still ask people to copy a 44-character wallet address. Kolana replaces the address with a face and the form with a sentence.',
@@ -197,6 +202,7 @@ export const PROJECTS: Project[] = [
     venue: 'UT Dallas, Dr. Vincent Ng’s lab',
     award: 'Published at ACL 2025',
     badge: 'ACL',
+    honor: 'ACL 2025',
     tagline: 'A benchmark that tests whether multimodal models actually get the joke.',
     problem:
       'A meme’s meaning lives between the image, its text, and shared culture. Earlier benchmarks tested narrow slices of that. MemeQA tests it whole, and shows state-of-the-art models still miss the point.',
@@ -231,6 +237,7 @@ export const PROJECTS: Project[] = [
     venue: 'Goldman Sachs & JSOM Hackathon',
     award: 'Top 5, Goldman Sachs & JSOM Hackathon',
     badge: 'Top 5',
+    honor: 'Top 5',
     tagline: 'Portfolio rebalancing for the specific scenario you’re worried about.',
     problem:
       'Generic portfolio advice optimizes for an average future. Nestor rebalances for a named scenario, like a pandemic, a tech surge, or a rate shock, using how comparable regimes behaved historically.',
@@ -272,11 +279,20 @@ export interface Role {
   summary: string
   bullets: string[]
   tech: string[]
+  /** Short label for the timeline bar. */
+  name: string
+  /** One sentence for the timeline detail. */
+  short: string
+  /** Two or three wins, ten words or fewer each. */
+  wins: string[]
 }
 
 export const EXPERIENCE: Role[] = [
   {
     id: 'beyondneuro',
+    name: "BeyondNeuro",
+    short: "A cognitive wellness platform for stroke survivors, dementia patients, and caregivers.",
+    wins: ["Turned clinical goals into a 4-sprint roadmap", "Shipping sprint 1: training modules and onboarding", "Built for WCAG and role-based access"],
     title: 'Software Engineer & Project Liaison',
     org: 'BeyondNeuro, UTD EPICS',
     where: 'Richardson, TX',
@@ -294,6 +310,9 @@ export const EXPERIENCE: Role[] = [
   },
   {
     id: 'askutd',
+    name: "AskUTD",
+    short: "A RAG assistant that answers UTD policy questions with page citations.",
+    wins: ["200+ official PDFs indexed", "BM25 + dense retrieval, BGE reranker", "Nightly RAGAS evals on local Llama 3.1"],
     title: 'AI Software Engineer',
     org: 'Google Developer Groups, UT Dallas',
     where: 'Richardson, TX',
@@ -310,6 +329,9 @@ export const EXPERIENCE: Role[] = [
   },
   {
     id: 'skyalert',
+    name: "SkyAlert",
+    short: "Maps wildfire and flood damage from satellite imagery for first responders.",
+    wins: ["ResNet flags regions, U-Net maps the damage", "NASA FIRMS imagery with NDVI and NBR"],
     title: 'Machine Learning Engineer',
     org: 'Artificial Intelligence Society, UT Dallas',
     where: 'Richardson, TX',
@@ -325,6 +347,9 @@ export const EXPERIENCE: Role[] = [
   },
   {
     id: 'gu-lab',
+    name: "Gu Lab",
+    short: "Unblocked a stalled behavior-analysis pipeline, then built the tools to inspect it.",
+    wins: ["Restored clustering across 12+ experimental sessions", "Built per-cluster video tooling in Python", "60% faster on 10+ hour recordings"],
     title: 'Research Assistant',
     org: 'Computational Neuroscience Lab, Dr. Zirong Gu',
     where: 'UT Dallas',
@@ -341,6 +366,9 @@ export const EXPERIENCE: Role[] = [
   },
   {
     id: 'ride',
+    name: "R.I.D.E.",
+    short: "Machine learning for software security: harden code, then measure whether it held.",
+    wins: ["Built ML-driven code obfuscation in Python", "Benchmarked resistance to automated deobfuscation"],
     title: 'AI/ML Security Engineer',
     org: 'R.I.D.E. Program, UT Dallas',
     where: 'Richardson, TX',
@@ -356,6 +384,9 @@ export const EXPERIENCE: Role[] = [
   },
   {
     id: 'ng-lab',
+    name: "Ng Lab",
+    short: "Multimodal NLP research that became MemeQA, published at ACL 2025.",
+    wins: ["Built the data curation pipeline", "LoRA fine-tuning with adversarial filtering", "Co-authored the ACL 2025 paper"],
     title: 'Machine Learning Researcher',
     org: 'Human Language Technology, Dr. Vincent Ng',
     where: 'UT Dallas',
@@ -411,18 +442,18 @@ export const SKILLS: { group: string; items: string[] }[] = [
 export const PRINCIPLES = [
   {
     title: 'Find the better method',
-    body: 'My first Rubik’s cube solve took two minutes. Five hundred solves later it took forty seconds, and my hands were no faster. The algorithm changed. I look for that change before I look for more effort.',
+    body: 'Five hundred Rubik’s cube solves took me from two minutes to forty seconds. My hands didn’t get faster; the method changed.',
   },
   {
     title: 'Back it with evidence',
-    body: 'A result is not finished until it can be measured. DC Router got a 100-week evaluation; MemeQA got adversarial filtering. I would rather prove it than assume it.',
+    body: 'A result isn’t done until it’s measured. DC Router ran on 100 unseen weeks before I called it reliable.',
   },
   {
-    title: 'Design for the person using it',
+    title: 'Design for the person',
     body: 'A model nobody can use is a notebook. Clarity and accessibility come before features.',
   },
   {
     title: 'Ship on the deadline',
-    body: 'Scope early, ship something that works, then improve it. Four hackathon and challenge awards say this works.',
+    body: 'Scope early, ship something that works, then make it better.',
   },
 ]

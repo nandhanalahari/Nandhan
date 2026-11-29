@@ -151,7 +151,14 @@ export default function Header() {
   }, [menuOpen])
 
   const isHidden = hidden && !focusWithin && !menuOpen
-  const cls = ['site-header', scrolled || menuOpen ? 'is-glass' : '', isHidden ? 'is-hidden' : '', menuOpen ? 'is-menu' : '']
+  // On the home page the header floats over the universe: never a fill, a border or a blur.
+  const isHome = pathname === '/'
+  const cls = [
+    'site-header',
+    isHome ? 'is-home' : scrolled || menuOpen ? 'is-glass' : '',
+    isHidden ? 'is-hidden' : '',
+    menuOpen ? 'is-menu' : '',
+  ]
     .filter(Boolean)
     .join(' ')
 
@@ -171,7 +178,10 @@ export default function Header() {
         <div className="container site-header__inner">
           <Link to="/" className="wordmark" aria-current={pathname === '/' ? 'page' : undefined}>
             <OrbitMark className="wordmark__mark" />
-            <span>{PROFILE.name}</span>
+            <span>
+              {PROFILE.short.toLowerCase()}
+              <span className="wordmark__dim">.alahari</span>
+            </span>
           </Link>
 
           <nav className="site-nav" aria-label="Primary">

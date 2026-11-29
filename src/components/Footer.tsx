@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { LINKS, PROFILE } from '../data'
-import { usePrefersReducedMotion } from '../hooks'
 import './shell.css'
 
 const timeFormat = new Intl.DateTimeFormat('en-US', {
@@ -42,64 +41,43 @@ function dallasIso(d: Date) {
 }
 
 const FOOTER_LINKS = [
-  { href: LINKS.email, label: 'Email', external: false },
-  { href: LINKS.linkedin, label: 'LinkedIn', external: true },
-  { href: LINKS.github, label: 'GitHub', external: true },
-  { href: LINKS.devpost, label: 'Devpost', external: true },
+  { href: LINKS.email, label: 'email', external: false },
+  { href: LINKS.linkedin, label: 'linkedin', external: true },
+  { href: LINKS.github, label: 'github', external: true },
+  { href: LINKS.devpost, label: 'devpost', external: true },
 ]
 
 /** These pages end on their own contact block, so the footer doesn't repeat the links. */
 const ENDS_WITH_CONTACT = ['/', '/about']
 
+/** One line: copyright, links, the time in Dallas. */
 export default function Footer() {
   const { pathname } = useLocation()
   const showLinks = !ENDS_WITH_CONTACT.includes(pathname)
   const now = useMinuteClock()
-  const reduced = usePrefersReducedMotion()
-
-  const backToTop = () => {
-    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' })
-    document.getElementById('main')?.focus({ preventScroll: true })
-  }
 
   return (
     <footer className="site-footer">
-      <div className="container">
-        <div className="site-footer__signoff">
-          <p className="site-footer__line">
-            Built from scratch by {PROFILE.short}, <span>with React and Three.js.</span>
-          </p>
-          <p className="site-footer__clock">
-            <span className="site-footer__pulse" aria-hidden="true" />
-            <span>
-              Dallas,{' '}
-              <time className="data" dateTime={dallasIso(now)}>
-                {timeFormat.format(now)}
-              </time>
-            </span>
-          </p>
-        </div>
-
-        <div className="site-footer__base">
-          <p className="muted">
-            © {now.getFullYear()} {PROFILE.name}
-          </p>
-          {showLinks && (
-            <ul className="site-footer__links">
-              {FOOTER_LINKS.map((l) => (
-                <li key={l.label}>
-                  <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                    {l.label}
-                    {l.external && <span className="sr-only"> (opens in a new tab)</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-          <button type="button" className="site-footer__top" onClick={backToTop}>
-            Back to top
-          </button>
-        </div>
+      <div className="container site-footer__inner">
+        <p>
+          © {now.getFullYear()} {PROFILE.name.toLowerCase()}
+        </p>
+        {showLinks && (
+          <ul className="site-footer__links">
+            {FOOTER_LINKS.map((l) => (
+              <li key={l.label}>
+                <a href={l.href} {...(l.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                  {l.label}
+                  {l.external && <span className="sr-only"> (opens in a new tab)</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="site-footer__clock">
+          dallas{' '}
+          <time dateTime={dallasIso(now)}>{timeFormat.format(now).toLowerCase()}</time>
+        </p>
       </div>
     </footer>
   )

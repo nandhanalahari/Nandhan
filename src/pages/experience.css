@@ -1,0 +1,398 @@
+/* ==========================================================================
+   /experience: a flight path. A curved route with evenly spaced waypoints;
+   scrolling flies a craft along it and the reached waypoint tells its story.
+   ========================================================================== */
+
+.xp {
+  padding-bottom: clamp(80px, 12vh, 140px);
+}
+
+.xp__head {
+  padding-top: calc(var(--header-h) + clamp(48px, 10vh, 112px));
+}
+
+.xp__title {
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+}
+
+.xp__lede {
+  margin-top: 12px;
+  color: var(--dust);
+  font-size: 1.0625rem;
+}
+
+/* ---------- desktop: sticky stage ---------- */
+
+.fp__stage {
+  position: sticky;
+  top: var(--header-h);
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  width: var(--container);
+  height: calc(100svh - var(--header-h));
+  margin-inline: auto;
+  padding-block: clamp(24px, 5vh, 56px);
+}
+
+.fp__map {
+  position: relative;
+  height: 100%;
+  max-height: 760px;
+}
+
+.fp__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fp__route {
+  fill: none;
+  stroke: rgba(150, 165, 230, 0.22);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+
+.fp__trail {
+  fill: none;
+  stroke: var(--ion);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(74, 158, 255, 0.7));
+}
+
+/* the craft: a bright point with a soft comet glow */
+.fp__craft {
+  position: absolute;
+  z-index: 2;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #eaf3ff;
+  box-shadow: 0 0 0 4px rgba(74, 158, 255, 0.25), 0 0 22px 6px rgba(74, 158, 255, 0.55);
+  pointer-events: none;
+}
+
+.fp__points {
+  position: absolute;
+  inset: 0;
+  list-style: none;
+}
+
+.fp__points li {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.wp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.wp__dot {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid rgba(150, 165, 230, 0.5);
+  border-radius: 50%;
+  background: var(--void);
+  transition: transform var(--d-state) var(--ease-out), border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out), box-shadow var(--d-state) var(--ease-out);
+}
+
+.wp.is-passed .wp__dot {
+  border-color: var(--ion);
+  background: rgba(74, 158, 255, 0.35);
+}
+
+.wp.is-active .wp__dot {
+  border-color: var(--ion);
+  background: var(--ion);
+  box-shadow: 0 0 0 6px rgba(74, 158, 255, 0.15), 0 0 24px rgba(74, 158, 255, 0.7);
+  transform: scale(1.25);
+}
+
+.wp:hover .wp__dot {
+  border-color: var(--ion);
+}
+
+.wp:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.wp__label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 2px);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.wp.is-right .wp__label {
+  left: auto;
+  right: calc(100% + 2px);
+  align-items: flex-end;
+  text-align: right;
+}
+
+.wp__name {
+  color: var(--dust);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  transition: color var(--d-fast) var(--ease-out);
+}
+
+.wp__year {
+  color: var(--dim);
+  font-family: var(--font-data);
+  font-size: 0.6875rem;
+}
+
+.wp.is-active .wp__name,
+.wp:hover .wp__name {
+  color: var(--star);
+}
+
+.wp.is-current .wp__year {
+  color: var(--ion);
+}
+
+/* ---------- the story ---------- */
+
+.fp__panel {
+  min-width: 0;
+}
+
+.story {
+  max-width: 34rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fp__panel .story {
+    animation: story-in 420ms var(--ease-out);
+  }
+}
+
+@keyframes story-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+}
+
+.story__when {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.story__now {
+  padding: 2px 9px;
+  border: 1px solid rgba(74, 158, 255, 0.4);
+  border-radius: 999px;
+  color: var(--ion);
+  font-size: 0.75rem;
+}
+
+.story__title {
+  margin-top: 14px;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.story__org {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  color: var(--ion);
+}
+
+.story__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(74, 158, 255, 0.35);
+  border-radius: 8px;
+  background: radial-gradient(circle at 30% 25%, rgba(74, 158, 255, 0.3), rgba(74, 158, 255, 0.06) 70%);
+  color: var(--star);
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.story__desc {
+  margin-top: 20px;
+  color: var(--star);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.story__wins {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  list-style: none;
+  color: var(--dust);
+}
+
+.story__wins li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.story__wins li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(74, 158, 255, 0.65);
+}
+
+.story__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 22px;
+  list-style: none;
+}
+
+.story__tags li {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--dim);
+  font-family: var(--font-data);
+  font-size: 0.6875rem;
+}
+
+/* ---------- education / publication ---------- */
+
+.xmore {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: clamp(48px, 8vh, 96px);
+  padding-top: clamp(28px, 5vh, 48px);
+  border-top: 1px solid var(--line);
+}
+
+.xmore__label {
+  color: var(--dim);
+  font-size: 0.875rem;
+}
+
+.xmore__title {
+  margin-top: 8px;
+  font-size: clamp(1.15rem, 1.6vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.xmore__sub {
+  margin-top: 6px;
+  color: var(--dust);
+}
+
+.xmore__link {
+  color: var(--star);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.2em;
+}
+
+.xmore__link:hover {
+  color: var(--ion);
+}
+
+/* ---------- phones: a vertical flight line ---------- */
+
+.xp__mobile {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .xp__desktop {
+    display: none;
+  }
+
+  .xp__mobile {
+    display: block;
+    margin-top: 40px;
+  }
+
+  .xp__lede {
+    font-size: 1rem;
+  }
+
+  .xmore {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fl {
+  position: relative;
+  display: grid;
+  gap: 44px;
+  padding-left: 28px;
+  list-style: none;
+}
+
+.fl::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--line), rgba(74, 158, 255, 0.8));
+}
+
+.fl__stop {
+  position: relative;
+}
+
+.fl__dot {
+  position: absolute;
+  top: 4px;
+  left: -28px;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid rgba(74, 158, 255, 0.6);
+  border-radius: 50%;
+  background: var(--void);
+}
+
+.fl__stop.is-current .fl__dot {
+  background: var(--ion);
+  box-shadow: 0 0 14px rgba(74, 158, 255, 0.7);
+}
+
+.fl .story__title {
+  font-size: 1.5rem;
+}

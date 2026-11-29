@@ -36,7 +36,7 @@ import {
 } from 'three'
 import * as G from './glsl'
 import type { Side, StopId } from './journey'
-import { CONSTELLATION, FOCUS, GALAXY, PULSAR, R_G, WORLDS, type WorldId } from './layout'
+import { CONSTELLATION, FOCUS, GALAXY, LINEUP, PULSAR, R_G, WORLDS, isLineupId, type WorldId } from './layout'
 import * as GX from './galaxyShaders'
 import { armZero, fieldStars, flightArcs, galaxyClouds, galaxyNoise, galaxyStars, RING, ringParticles, skyDome, type Cloud } from './particles'
 
@@ -257,6 +257,12 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     /** Radius (world) of everything that belongs to the body: rings, moons. */
     extent: number
     tick?: (t: number) => void
+    /** True while the lineup holds the group away from its orbit. */
+    lifted: boolean
+    /** 0..1, eased: hovered in the lineup. */
+    hot: { value: number }
+    /** Re-derive world-space uniforms after the group moved (the lineup re-poses worlds). */
+    place?: () => void
   }
   const bodies: Body[] = []
 
@@ -280,7 +286,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     }
     const glowU = { uSize: { value: w.radius * 3 }, uGain: { value: o.glowGain }, uColor: { value: lin(o.glow) } }
     add(group, new Mesh(quad, light(G.spriteVert, G.glowFrag, glowU)), -1)
-    const b: Body = { id, group, spinner, spin: o.spin, fade, glowU, glowSize: w.radius * 3, glowGain: o.glowGain, gains, extent: o.extent ?? w.radius }
+    const b: Body = { id, group, spinner, spin: o.spin, fade, glowU, glowSize: w.radius * 3, glowGain: o.glowGain, gains, extent: o.extent ?? w.radius, lifted: false, hot: { value: 0 } }
     bodies.push(b)
     return b
   }
@@ -290,7 +296,9 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     const w = WORLDS['dc-router']
     const L = w.center.clone().multiplyScalar(-1).normalize()
     const hotDir = w.camDir.clone().addScaledVector(L, -0.5).add(new Vector3(0, -0.2, 0)).normalize()
-    body('dc-router', (f) => solid(G.dcRouterFrag, { uHot: { value: hotDir } }, f), { tilt: [0.2, -0.12], spin: 0.012, glow: 0x3f6fd0, glowGain: 0.06, halo: [0x5a8cff, 0.045, 0.55] })
+    const uHot = { value: hotDir.clone() }
+    const b = body('dc-router', (f) => solid(G.dcRouterFrag, { uHot }, f), { tilt: [0.2, -0.12], spin: 0.012, glow: 0x3f6fd0, glowGain: 0.06, halo: [0x5a8cff, 0.045, 0.55] })
+    b.place = () => uHot.value.copy(hotDir).applyQuaternion(b.group.quaternion)
   }
 
   // NavRisk
@@ -303,7 +311,11 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     g.setAttribute('aMeta', new BufferAttribute(a.meta, 3))
     const u = { value: 1 }
     b.gains.push({ u, base: 1 })
-    add(b.spinner, new Points(g, light(G.arcVert, G.dotFrag, { uTime, uPx, uDpr, uGain: u })), 3)
+    const uScale = { value: 1 }
+    add(b.spinner, new Points(g, light(G.arcVert, G.dotFrag, { uTime, uPx, uDpr, uGain: u, uScale })), 3)
+    b.place = () => {
+      uScale.value = b.group.scale.x
+    }
   }
 
   // Kolana
@@ -338,7 +350,11 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
       ringQ = tiltRing(-0.42)
       ringN = new Vector3(0, 1, 0).applyQuaternion(ringQ)
     }
-    const b = body('memeqa', (f) => solid(G.memeqaFrag, { uCenter: { value: w.center }, uRingN: { value: ringN }, uRadius: { value: w.radius } }, f), { tilt: [0, 0], spin: 0.03, glow: 0xe8b8a0, glowGain: 0.06, halo: [0xffd6be, 0.04, 0.38], extent: w.radius * RING.outer })
+    // world-space uniforms, shared by the body, the sheet and the particles; kept in step with the group
+    const uCenter = { value: w.center.clone() }
+    const uRingN = { value: ringN.clone() }
+    const uRadius = { value: w.radius }
+    const b = body('memeqa', (f) => solid(G.memeqaFrag, { uCenter, uRingN, uRadius }, f), { tilt: [0, 0], spin: 0.03, glow: 0xe8b8a0, glowGain: 0.06, halo: [0xffd6be, 0.04, 0.38], extent: w.radius * RING.outer })
     const tilt = b.spinner.parent!
     tilt.quaternion.copy(ringQ)
     const sheetGeo = keep(new RingGeometry(RING.inner - 0.02, RING.outer + 0.02, 360, 6))
@@ -349,7 +365,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
         new ShaderMaterial({
           vertexShader: G.ringSheetVert,
           fragmentShader: G.ringSheetFrag,
-          uniforms: { uCenter: { value: w.center }, uRingN: { value: ringN }, uRadius: { value: w.radius }, uFade: b.fade },
+          uniforms: { uCenter, uRingN, uRadius, uFade: b.fade },
           transparent: true,
           depthWrite: false,
           side: DoubleSide,
@@ -366,7 +382,12 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     g.setAttribute('aOrbit', new BufferAttribute(rp.orbit, 4))
     const u = { value: 0.8 }
     b.gains.push({ u, base: 0.8 })
-    add(tilt, new Points(g, light(G.ringVert, G.dotFrag, { uTime, uPx, uDpr, uCenter: { value: w.center }, uRadius: { value: w.radius }, uGain: u })), 3)
+    add(tilt, new Points(g, light(G.ringVert, G.dotFrag, { uTime, uPx, uDpr, uCenter, uRadius, uGain: u })), 3)
+    b.place = () => {
+      uCenter.value.copy(b.group.position)
+      uRingN.value.copy(ringN).applyQuaternion(b.group.quaternion)
+      uRadius.value = w.radius * b.group.scale.x
+    }
   }
 
   // moons share one shader
@@ -577,17 +598,36 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     }
     if (system.visible) {
       placeHeroes(env)
+      const mix = LINEUP.mix
       // orbit lines only from a distance, where they turn a handful of dots into a system; up close they would cut through the text
-      orbitGain.value = 0.16 * smooth(45, 90, dSys) * (1 - smooth(260, 900, dSys))
+      orbitGain.value = 0.16 * smooth(45, 90, dSys) * (1 - smooth(260, 900, dSys)) * (1 - mix)
       orbits.visible = orbitGain.value > 0.002
       for (const b of bodies) {
+        const w = WORLDS[b.id]
+        // lineup: the project worlds leave their orbits for the row (the rest of the system steps away)
+        const slot = isLineupId(b.id) ? LINEUP.bodies[b.id] : null
+        const m = slot?.on ? mix : 0
+        const lifted = m > 0
+        if (lifted || b.lifted) {
+          b.group.position.lerpVectors(w.center, slot!.pos, m)
+          b.group.quaternion.identity().slerp(slot!.quat, m)
+          b.group.scale.setScalar(1 + (slot!.scale - 1) * m)
+          b.place?.()
+          b.lifted = lifted
+        }
+        const k = b.group.scale.x
         rel.copy(b.group.position).sub(cam)
         const dist = rel.length()
-        const w = WORLDS[b.id]
-        const pxR = (w.radius * env.px) / dist
+        const pxR = (w.radius * k * env.px) / dist
         // skip anything behind the lens or too small to matter
-        const ahead = rel.dot(fwd) > -b.extent * 4
-        settle(b.fade, ahead ? clearOfText(env, b.id, b.group.position, b.extent, dist) : 1)
+        const ahead = rel.dot(fwd) > -b.extent * k * 4
+        let clear = ahead ? clearOfText(env, b.id, b.group.position, b.extent * k, dist) : 1
+        if (mix > 0) {
+          // in the row nothing is hidden behind text; gliding in to one world, the others fall away
+          const row = slot ? (LINEUP.focus && LINEUP.focus !== b.id ? 1 - smooth(0.04, 0.4, LINEUP.zoom) : 1) : 0
+          clear = clear + (row - clear) * smooth(0, 0.5, mix)
+        }
+        settle(b.fade, clear)
         b.group.visible = ahead && pxR > 0.05 && b.fade.value > 0.003
         if (!b.group.visible) continue
         b.spinner.rotation.y = t * b.spin
@@ -595,11 +635,13 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
         for (const g of b.gains) g.u.value = g.base * b.fade.value
         // far away a world is a point of light: keep the glow a few pixels wide and let it carry the colour
         const minSize = (2.2 * env.dpr * dist) / env.px
-        b.glowU.uSize.value = Math.max(b.glowSize, minSize)
-        b.glowU.uGain.value = b.glowGain * (1 + 5 * smooth(6, 1.2, pxR / env.dpr)) * b.fade.value
+        b.glowU.uSize.value = Math.max(b.glowSize * k, minSize)
+        // hovering a world in the row brightens its glow; nothing moves
+        settle(b.hot, LINEUP.hover === b.id && mix > 0.5 ? 1 : 0)
+        b.glowU.uGain.value = (b.glowGain * (1 + 5 * smooth(6, 1.2, pxR / env.dpr)) + 0.22 * b.hot.value) * b.fade.value
       }
       // lighthouse: the beam axis precesses around the spin axis
-      settle(pulsarFade, clearOfText(env, 'contact', ORIGIN, 2.5, dSys))
+      settle(pulsarFade, clearOfText(env, 'contact', ORIGIN, 2.5, dSys) * (1 - LINEUP.mix))
       pulsar.visible = pulsarFade.value > 0.003
       const a = t * 1.15
       axis.copy(PULSAR.axis).multiplyScalar(0.8).addScaledVector(e1, Math.cos(a) * 0.6).addScaledVector(e2, Math.sin(a) * 0.6).normalize()
@@ -622,7 +664,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     constellation.visible = dSys < 4000
     if (constellation.visible) {
       settle(conFade, clearOfText(env, 'principles', CONSTELLATION.center, CONSTELLATION.radius, cam.distanceTo(CONSTELLATION.center)))
-      const far = (1 - smooth(1500, 4000, dSys)) * conFade.value
+      const far = (1 - smooth(1500, 4000, dSys)) * conFade.value * (1 - LINEUP.mix)
       conGain.value = 0.2 * far
       for (let i = 0; i < conStars.length; i++) conStars[i].uGain.value = (0.9 + 0.1 * Math.sin(t * (0.7 + i * 0.23) + i * 2.1)) * far
     }

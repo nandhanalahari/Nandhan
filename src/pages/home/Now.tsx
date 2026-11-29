@@ -1,11 +1,10 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { EXPERIENCE, NEWS } from '../../data'
+import { EXPERIENCE } from '../../data'
 import { useCosmosStop } from '../../cosmos/journey'
 import { sideOf } from './stops'
 
 const current = EXPERIENCE.filter((r) => r.current)
-const latest = NEWS.slice(0, 4)
 
 const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
 const roleCount = `${COUNT_WORDS[current.length] ?? current.length} role${current.length === 1 ? '' : 's'}`
@@ -43,32 +42,6 @@ export default function Now() {
               </li>
             ))}
           </ul>
-
-          <div className="news">
-            <h3 className="news__title">Recently</h3>
-            <ol className="news__list">
-              {latest.map((n) => (
-                <li key={`${n.date}-${n.title}`} className={`news__item${n.win ? ' is-win' : ''}`}>
-                  <time className="news__date data">{n.date}</time>
-                  <span className="news__text">
-                    {n.win && (
-                      <>
-                        <span className="news__flare" aria-hidden="true" />
-                        <span className="sr-only">Win: </span>
-                      </>
-                    )}
-                    {n.href ? (
-                      <Link to={n.href} className="news__link">
-                        {n.title}
-                      </Link>
-                    ) : (
-                      n.title
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
 
           <Link to="/experience" className="cta-link now__more">
             Full experience

@@ -405,3 +405,179 @@ export function pathPose(out: Pose, a: StopId, sideA: Side, b: StopId, sideB: Si
   if (isGalactic(a) || isGalactic(b)) return blendPose(out, pa, pb, t)
   return flyPose(out, pa, pb, t)
 }
+
+/* ---------------- the lineup: project worlds in a row (/work) ---------------- */
+
+/**
+ * On /work the project worlds leave their orbits and stand in one row, each drawn inside
+ * an element the page lays out. The row is shot with a longer lens (narrower FOV) so the
+ * worlds at the ends of the row stay round. Light comes from the pulsar, placed far behind
+ * the camera to its upper left, so every world shows the same half-lit face.
+ */
+export const LINEUP_IDS = ['dc-router', 'navrisk', 'kolana', 'memeqa', 'nestor'] as const satisfies readonly WorldId[]
+export type LineupId = (typeof LINEUP_IDS)[number]
+export const LINEUP_LENS = 0.5
+const TAN_L = Math.tan((FOV * LINEUP_LENS * Math.PI) / 360)
+/** Camera-to-row distance and pulsar-to-row distance. */
+const ROW_D = 30
+const LIGHT_D = 140
+/** Toward the light, in the row camera's frame: phase ~68°, from the upper left. */
+const LIGHT_CAM = new Vector3(-0.9, 0.32, 0.27).normalize()
+
+/** Row camera orientation, up = galactic north. */
+const ROW = (() => {
+  const coreDir = GALAXY.core.clone().normalize()
+  const n = GALAXY.normal.clone()
+  const tng = new Vector3().crossVectors(n, coreDir).normalize()
+  // looking up out of the disc: a dark, quiet sky, the faintest glow at one edge
+  const az = 270
+  const el = 50
+  const fwd = coreDir.clone().multiplyScalar(Math.cos(az * DEG)).addScaledVector(tng, Math.sin(az * DEG)).multiplyScalar(Math.cos(el * DEG)).addScaledVector(n, Math.sin(el * DEG)).normalize()
+  const up = n.clone().addScaledVector(fwd, -n.dot(fwd)).normalize()
+  const quat = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(new Vector3(), fwd, up))
+  // the row centre sits LIGHT_D from the pulsar, opposite the light
+  const center = LIGHT_CAM.clone().applyQuaternion(quat).multiplyScalar(-LIGHT_D)
+  const cam = new Vector3(0, 0, ROW_D).applyQuaternion(quat).add(center)
+  return { quat, center, cam }
+})()
+
+/** Radius that must fit the slot: the body, or for MemeQA its ring (RING.outer in particles.ts, seen a little foreshortened). */
+const FIT: Record<LineupId, number> = {
+  'dc-router': WORLDS['dc-router'].radius,
+  navrisk: WORLDS.navrisk.radius,
+  kolana: WORLDS.kolana.radius,
+  memeqa: WORLDS.memeqa.radius * 2.34 * 0.92,
+  nestor: WORLDS.nestor.radius,
+}
+
+/** A little of each world's real size survives: the giant stays the largest, the moon the smallest. */
+const CHARACTER = (() => {
+  const k = LINEUP_IDS.map((id) => Math.pow(FIT[id], 0.25))
+  const max = Math.max(...k)
+  return Object.fromEntries(LINEUP_IDS.map((id, i) => [id, k[i] / max])) as Record<LineupId, number>
+})()
+
+export interface LineupBody {
+  /** False until the page has laid out a slot for this world. */
+  on: boolean
+  pos: Vector3
+  /** Rotation applied to the world's group so it shows the side it shows on its home stop. */
+  quat: Quaternion
+  scale: number
+}
+
+export interface LineupSlotRect {
+  /** Slot centre in NDC and radius as a fraction of the viewport half-height. */
+  nx: number
+  ny: number
+  ry: number
+}
+
+/**
+ * Lineup state shared by engine (writes) and universe (reads), like FOCUS.
+ * `mix` 0..1 carries the worlds from their orbits into the row; `zoom` 0..1 is how far the
+ * camera has glided in to `focus`; `glow` brightens the hovered world.
+ */
+export const LINEUP = {
+  mix: 0,
+  zoom: 0,
+  focus: null as LineupId | null,
+  hover: null as LineupId | null,
+  bodies: Object.fromEntries(LINEUP_IDS.map((id) => [id, { on: false, pos: new Vector3(), quat: new Quaternion(), scale: 1 }])) as Record<LineupId, LineupBody>,
+}
+
+export const isLineupId = (s: string | null | undefined): s is LineupId => !!s && (LINEUP_IDS as readonly string[]).includes(s)
+
+const lb1 = new Vector3()
+const lb2 = new Vector3()
+const lb3 = new Vector3()
+const lm0 = new Matrix4()
+const lm1 = new Matrix4()
+
+/** e1 = toward the camera, e2 = toward the light (perpendicular to e1), e3 = e1 x e2. */
+function viewLightBasis(out: Matrix4, V: Vector3, L: Vector3) {
+  lb1.copy(V).normalize()
+  lb2.copy(L).addScaledVector(lb1, -L.dot(lb1)).normalize()
+  lb3.crossVectors(lb1, lb2)
+  return out.makeBasis(lb1, lb2, lb3)
+}
+
+/** Place one world inside its slot (slot given in the row camera's NDC). */
+export function placeLineupBody(id: LineupId, s: LineupSlotRect, v: View) {
+  const b = LINEUP.bodies[id]
+  const w = WORLDS[id]
+  b.on = true
+  b.pos.set(s.nx * ROW_D * TAN_L * v.aspect, s.ny * ROW_D * TAN_L, -ROW_D).applyQuaternion(ROW.quat).add(ROW.cam)
+  b.scale = (s.ry * ROW_D * TAN_L * CHARACTER[id]) / FIT[id]
+  // map the home shot's (view, light) frame onto the row's, so each world keeps its face
+  viewLightBasis(lm0, w.camDir, v1.copy(w.center).multiplyScalar(-1))
+  viewLightBasis(lm1, v2.copy(ROW.cam).sub(b.pos), v3.copy(b.pos).multiplyScalar(-1))
+  lm1.multiply(lm0.transpose())
+  b.quat.setFromRotationMatrix(lm1)
+}
+
+/** The whole row. */
+export function lineupPose(out: Pose): Pose {
+  out.pos.copy(ROW.cam)
+  out.quat.copy(ROW.quat)
+  out.sx = 0
+  out.sy = 0
+  out.focus = ROW_D
+  return out
+}
+
+/**
+ * In close on one world: straight down the row camera's axis, the world framed inside `stage`
+ * (an element the page laid out) or, without one, on the left (top on phones).
+ */
+export function lineupFocusPose(out: Pose, id: LineupId, v: View, stage: LineupSlotRect | null = null): Pose {
+  const b = LINEUP.bodies[id]
+  if (!b.on) return lineupPose(out)
+  if (stage) {
+    out.sx = stage.nx
+    out.sy = stage.ny
+  } else if (v.narrow) {
+    out.sx = 0
+    out.sy = 0.36 // 32% from the top
+  } else {
+    out.sx = -0.44
+    out.sy = -0.04
+  }
+  const frac = stage ? stage.ry : v.narrow ? Math.min(0.52 * v.aspect, 0.26) : Math.min(0.46, 0.34 * v.aspect)
+  const r = FIT[id] * b.scale
+  const tan = frac * TAN_L
+  const dist = (r * Math.sqrt(1 + tan * tan)) / tan
+  out.quat.copy(ROW.quat)
+  out.pos.set(0, 0, dist).applyQuaternion(ROW.quat).add(b.pos)
+  out.focus = dist
+  return out
+}
+
+const dq = new Quaternion()
+/**
+ * Glide between two lineup poses keeping `anchor` (a world) composed: its screen position
+ * moves in a straight line and its distance changes geometrically, so it grows (or settles)
+ * at an even rate while the camera trucks and dollies without turning.
+ */
+export function dollyPose(out: Pose, A: Pose, B: Pose, anchor: Vector3, t: number, v: View): Pose {
+  const ta = TAN_L * v.aspect
+  dq.copy(A.quat).invert()
+  const a = v1.copy(anchor).sub(A.pos).applyQuaternion(dq)
+  dq.copy(B.quat).invert()
+  const b = v2.copy(anchor).sub(B.pos).applyQuaternion(dq)
+  const da = Math.max(1e-3, -a.z)
+  const db = Math.max(1e-3, -b.z)
+  const nxA = a.x / (da * ta) + A.sx
+  const nyA = a.y / (da * TAN_L) + A.sy
+  const nxB = b.x / (db * ta) + B.sx
+  const nyB = b.y / (db * TAN_L) + B.sy
+  const d = Math.exp(Math.log(da) + (Math.log(db) - Math.log(da)) * t)
+  out.sx = A.sx + (B.sx - A.sx) * t
+  out.sy = A.sy + (B.sy - A.sy) * t
+  const nx = nxA + (nxB - nxA) * t
+  const ny = nyA + (nyB - nyA) * t
+  out.quat.copy(A.quat).slerp(B.quat, t)
+  out.pos.set((nx - out.sx) * d * ta, (ny - out.sy) * d * TAN_L, -d).applyQuaternion(out.quat).multiplyScalar(-1).add(anchor)
+  out.focus = Math.exp(Math.log(A.focus) + (Math.log(B.focus) - Math.log(A.focus)) * t)
+  return out
+}

@@ -762,6 +762,7 @@ uniform float uTime;
 uniform float uPx;
 uniform float uDpr;
 uniform float uGain;
+uniform float uScale; // the world's group scale (the lineup shrinks or grows worlds)
 varying vec3 vColor;
 varying float vAlpha;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -773,7 +774,7 @@ void main() {
   float d = fract(head - fract(aMeta.x));
   float pulse = exp(-d * 13.0);
   float b = mix(0.2 + 1.9 * pulse, 0.9 + 0.2 * sin(uTime * 1.3 + seed * 40.0), aMeta.z);
-  float size = aMeta.y * (1.0 + 1.3 * pulse * (1.0 - aMeta.z)) * 0.012 * uPx / max(distance(wp.xyz, cameraPosition), 0.5);
+  float size = aMeta.y * (1.0 + 1.3 * pulse * (1.0 - aMeta.z)) * 0.012 * uScale * uPx / max(distance(wp.xyz, cameraPosition), 0.5);
   float minSize = 1.2 * uDpr;
   if (size < minSize) { b *= (size / minSize) * (size / minSize); size = minSize; }
   vAlpha = b * uGain;

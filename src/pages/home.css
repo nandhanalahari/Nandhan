@@ -503,80 +503,53 @@
   --world: color-mix(in srgb, var(--star) 65%, var(--flare));
 }
 
-/* The one per-world mark: a short rule in that world's light. */
-.world .stop__panel::before {
-  content: '';
-  display: block;
-  width: 48px;
-  height: 2px;
-  margin-bottom: 20px;
-  border-radius: 2px;
-  background: var(--world);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--world) 60%, transparent);
-}
-
-.world__award {
-  align-items: baseline;
-  line-height: 1.35;
-}
-
-.world__award::before {
-  flex: none;
-  transform: translateY(-1px);
-}
-
-.world__award .data {
-  font-size: 0.9em;
+/* World text: award, name, one line, three numbers, one link. No boxes, no rules. */
+.world__honor {
+  color: var(--flare);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  line-height: 1.4;
 }
 
 .world__name {
-  margin-top: 14px;
-  font-size: clamp(3rem, 6.2vw, 6rem);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  font-variation-settings: 'opsz' 96;
+  margin-top: 10px;
+  font-size: clamp(3rem, 5.6vw, 5.5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
 }
 
 .world__tagline {
-  margin-top: 20px;
-  max-width: 30ch;
-  font-size: var(--t-lg);
-  line-height: 1.35;
-}
-
-.world__role {
-  margin-top: 12px;
-  max-width: 54ch;
+  margin-top: 18px;
+  max-width: 32ch;
   color: var(--dust);
+  font-size: var(--t-lg);
+  line-height: 1.45;
 }
 
 .world__metrics {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  margin-top: 28px;
-  border-top: var(--rule);
+  gap: 24px;
+  margin-top: 32px;
+  max-width: 34rem;
 }
 
 .world__metric {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  gap: 6px;
-  padding: 18px 16px 0 0;
-}
-
-.world__metric + .world__metric {
-  padding-left: 16px;
-  border-left: var(--rule);
+  gap: 8px;
+  min-width: 0;
 }
 
 .world__value {
-  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
-  font-weight: 620;
+  font-family: var(--font-display);
+  font-size: clamp(1.625rem, 2.4vw, 2.25rem);
+  font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -584,35 +557,11 @@
 .world__label {
   color: var(--dust);
   font-size: var(--t-xs);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
-.world__stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 28px;
-  list-style: none;
-}
-
-.world__stack .tag {
-  background: color-mix(in srgb, var(--void) 50%, transparent);
-}
-
-.world__links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 28px;
-  margin-top: 16px;
-}
-
-.world__external {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--dust);
-  font-size: var(--t-sm);
+.world__cta {
+  margin-top: 24px;
 }
 
 /* ------------------------------------------------------- also in orbit */
@@ -1185,10 +1134,8 @@
   .stop__panel {
     padding: 24px 20px 20px;
     border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    background: var(--glass);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
+    border-radius: var(--r-md);
+    background: var(--panel);
   }
 
   .hero {
@@ -1296,12 +1243,12 @@
     margin-top: 0.5em;
   }
 
-  .world__metric {
-    padding-right: 10px;
+  .world__metrics {
+    gap: 16px;
   }
 
-  .world__metric + .world__metric {
-    padding-left: 10px;
+  .world__tagline {
+    font-size: var(--t-md);
   }
 
   .principles__row {

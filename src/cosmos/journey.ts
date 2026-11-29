@@ -45,6 +45,11 @@ export interface CosmosFrame {
   dim: number
   /** True while scroll stops drive the camera; false when parked or glancing. */
   journey: boolean
+  /**
+   * Set while a page shows the project worlds lined up in a row (see `useCosmosLineup`).
+   * `focus` is the world the camera has glided in to, or null for the whole row.
+   */
+  lineup?: { focus: StopId | null; hover: StopId | null }
 }
 
 /** The home page journey, in scroll order. Section element ids equal the stop ids. */
@@ -78,6 +83,10 @@ const stops = new Set<Stop>()
 let parked: Park = DEFAULT_PARK
 let glance: Park | null = null
 let pinned: CosmosFrame | null = null
+let lineup: { focus: StopId | null; hover: StopId | null } | null = null
+/** Lineup slots: one element per world, laid out by the page; the engine draws each world inside its element. */
+const lineupSlots = new Map<StopId, HTMLElement>()
+let lineupStage: HTMLElement | null = null
 
 const still = (p: Park, journey: boolean): CosmosFrame => ({
   from: p.stop,
@@ -103,6 +112,10 @@ const smoothstep = (a: number, b: number, x: number) => {
 function compute(): CosmosFrame {
   if (pinned) return pinned
   if (glance) return still(glance, false)
+  if (lineup) {
+    const at = lineup.focus ?? 'system'
+    return { from: at, to: at, t: 0, fromSide: 'left', toSide: 'left', dim: 0, journey: false, lineup }
+  }
   if (stops.size === 0) return still(parked, false)
 
   const vh = window.innerHeight || 1
@@ -149,6 +162,9 @@ function same(a: CosmosFrame, b: CosmosFrame) {
     a.fromSide === b.fromSide &&
     a.toSide === b.toSide &&
     a.journey === b.journey &&
+    a.lineup?.focus === b.lineup?.focus &&
+    a.lineup?.hover === b.lineup?.hover &&
+    !a.lineup === !b.lineup &&
     Math.abs(a.t - b.t) < 1e-4 &&
     Math.abs(a.dim - b.dim) < 1e-4
   )
@@ -219,6 +235,27 @@ export const cosmos = {
     schedule()
   },
   hasArrived: () => arrived,
+  /** Register (or with null, remove) the element a world is drawn inside while lined up. */
+  lineupSlot(stop: StopId, el: HTMLElement | null) {
+    if (el) lineupSlots.set(stop, el)
+    else if (lineupSlots.get(stop)) lineupSlots.delete(stop)
+    schedule()
+  },
+  /** The registered lineup slots (the engine reads their rects every frame). */
+  lineupSlots: (): ReadonlyMap<StopId, HTMLElement> => lineupSlots,
+  /** Register (or with null, remove) the element the focused world is framed inside when the camera glides in. */
+  lineupStage(el: HTMLElement | null) {
+    lineupStage = el
+    schedule()
+  },
+  /** The registered stage element, if any. */
+  lineupStageEl: (): HTMLElement | null => lineupStage,
+  /** Brighten one lined-up world (pointer over it, or keyboard focus on it). Never moves the camera. */
+  lineupHover(stop: StopId | null) {
+    if (!lineup || lineup.hover === stop) return
+    lineup = { ...lineup, hover: stop }
+    schedule()
+  },
   onArrive(l: () => void) {
     arriveListeners.add(l)
     return () => {
@@ -259,6 +296,26 @@ export function useCosmosPark(stop: StopId, side: Side = 'center', dim = 0.5) {
       }
     }
   }, [stop, side, dim])
+}
+
+/**
+ * While mounted, the project worlds leave their orbits and line up in a row, each drawn
+ * inside the slot element the page registered with `cosmos.lineupSlot`. With `focus` set,
+ * the camera glides in to that world (it sits on the left, or at the top on phones) and
+ * the others fall away; null glides back out to the whole row.
+ */
+export function useCosmosLineup(focus: StopId | null) {
+  useEffect(() => {
+    lineup = { focus, hover: lineup?.hover ?? null }
+    schedule()
+  }, [focus])
+  useEffect(
+    () => () => {
+      lineup = null
+      schedule()
+    },
+    [],
+  )
 }
 
 function subscribeActive(l: () => void) {

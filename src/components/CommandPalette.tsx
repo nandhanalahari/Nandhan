@@ -54,7 +54,7 @@ const GROUPS: Group[] = [
       id: `p-${p.slug}`,
       label: p.name,
       sub: p.tagline,
-      award: p.award,
+      award: p.honor ?? p.award,
       badge: p.badge,
       icon: 'project' as const,
       run: { kind: 'nav' as const, to: `/work/${p.slug}` },

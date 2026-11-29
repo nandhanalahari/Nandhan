@@ -278,6 +278,8 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     : null
 
   /* ---------------- loop ---------------- */
+  let ticking = false
+  let dtSmooth = 1 / 60
   let raf = 0
   let last = performance.now()
   let clock = 0
@@ -285,15 +287,30 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
 
   const tick = (now: number) => {
     raf = 0
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+    const rawDt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+    // a second tick in the same display frame (near-zero dt) would only re-render and make
+    // time-based easing snap; skip it and wait for the next frame
+    if (hasShown && rawDt < 0.004) {
+      if (!document.hidden) raf = requestAnimationFrame(tick)
+      return
+    }
     last = now
+    ticking = true
+    // even steps: at a capped ~30 fps the gaps between frames wobble; a smoothed dt keeps
+    // every animation advancing by the same amount each frame, so motion glides, not lurches
+    dtSmooth += (rawDt - dtSmooth) * (Math.abs(rawDt - dtSmooth) > 0.03 ? 1 : 0.25)
+    const dt = dtSmooth
     if (!reduced) clock += dt
 
     const f = cosmos.frame()
 
     // lineup: carry the worlds from their orbits into the row (or back), then lay them out
     const mixTo = f.lineup ? 1 : 0
-    mixT = !hasShown || reduced ? mixTo : mixTo > mixT ? Math.min(1, mixT + dt / LINEUP_MIX_S) : Math.max(0, mixT - dt / LINEUP_MIX_S)
+    // step toward the target and stop there (comparing with > alone sent a settled value back down
+    // every other frame, so the lined-up worlds flickered a few pixels toward their orbits)
+    if (!hasShown || reduced) mixT = mixTo
+    else if (mixT < mixTo) mixT = Math.min(mixTo, mixT + dt / LINEUP_MIX_S)
+    else if (mixT > mixTo) mixT = Math.max(mixTo, mixT - dt / LINEUP_MIX_S)
     LINEUP.mix = easeIO(mixT)
     if (f.lineup) readSlots()
     LINEUP.hover = f.lineup && isLineupId(f.lineup.hover) ? f.lineup.hover : null
@@ -402,11 +419,13 @@ export function startCosmos(container: HTMLElement, opts: CosmosOptions = {}): (
     }
 
     const settling = hop.t < 1 || (arriveT >= 0 && arriveT < 1) || glide.t < 1 || (mixT > 0 && mixT < 1)
-    if (!document.hidden && (!reduced || dirty || settling)) raf = requestAnimationFrame(tick)
+    ticking = false
+    if (!raf && !document.hidden && (!reduced || dirty || settling)) raf = requestAnimationFrame(tick)
   }
 
+  // exactly one animation loop: never start a second while one is pending or running
   const kick = () => {
-    if (!raf && !document.hidden) {
+    if (!raf && !ticking && !document.hidden) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
     }

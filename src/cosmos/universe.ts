@@ -502,6 +502,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
   const axis = new Vector3()
 
   let camRef: PerspectiveCamera | null = null
+  let bodyT = 0
   let crisp = false
   let rtW = 0
   let rtH = 0
@@ -549,6 +550,8 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
 
   function update(env: Env) {
     const t = env.time
+    // worlds turn at half speed while lined up on /work: less motion per frame reads as calm, even at 30 fps
+    bodyT += env.dt * (1 - 0.5 * LINEUP.mix)
     uTime.value = t
     uPx.value = env.px
     uDpr.value = env.dpr
@@ -600,6 +603,7 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
     // keep the text half clean: where the page text sits, every body except the one(s) being framed fades out
     const ease = 1 - Math.exp(-env.dt * 7)
     const settle = (u: { value: number }, target: number) => {
+      // dt 0 only happens under reduced motion (render on demand): snap there, hold otherwise
       u.value = env.dt > 0 ? u.value + (target - u.value) * ease : target
     }
     if (system.visible) {
@@ -636,8 +640,8 @@ export function buildUniverse(lowPower: boolean, maxPoint: number, floatRT = tru
         settle(b.fade, clear)
         b.group.visible = ahead && pxR > 0.05 && b.fade.value > 0.003
         if (!b.group.visible) continue
-        b.spinner.rotation.y = t * b.spin
-        b.tick?.(t)
+        b.spinner.rotation.y = bodyT * b.spin
+        b.tick?.(bodyT)
         for (const g of b.gains) g.u.value = g.base * b.fade.value
         // far away a world is a point of light: keep the glow a few pixels wide and let it carry the colour
         const minSize = (2.2 * env.dpr * dist) / env.px

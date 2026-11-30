@@ -42,7 +42,7 @@ const TASK_IDS = data.backlog.map((b) => b.id)
 const SHORT: Record<string, string> = {
   T1: 'CRAC-2',
   T2: 'PDU B',
-  T3: 'Firmware',
+  T3: 'FW',
   T4: 'UPS-A',
   T5: 'Fiber',
   T6: 'CDU-3',
@@ -178,11 +178,11 @@ function ramp(pal: Palette): { t: number; c: RGB }[] {
     { t: 22, c: mixRGB(pal.void, pal.ion, 0.24) },
     { t: 24.5, c: mixRGB(pal.void, pal.ion, 0.4) },
     { t: 27, c: mixRGB(pal.void, pal.ion, 0.72) },
-    { t: 29, c: mixRGB(pal.ion, pal.star, 0.55) },
+    { t: 29, c: mixRGB(pal.ion, pal.flare, 0.45) },
     { t: 30.8, c: pal.flare },
     { t: LIMIT - 0.01, c: mixRGB(pal.flare, pal.heat, 0.55) },
     { t: LIMIT, c: pal.heat },
-    { t: 36, c: mixRGB(pal.heat, pal.star, 0.15) },
+    { t: 36, c: pal.heat },
   ]
 }
 function colorFor(stops: { t: number; c: RGB }[], t: number): RGB {
@@ -434,7 +434,7 @@ export default function WeekReplay({ variant = 'full' }: { variant?: Variant }) 
     for (let z = 0; z < 4; z++) {
       const y0 = rowTop(L, z) + L.barH + L.barGap
       // bar track baseline
-      ctx.fillStyle = css(pal.star, 0.07)
+      ctx.fillStyle = css(pal.dust, 0.08)
       ctx.fillRect(0, rowTop(L, z) + L.barH - 1, W, 1)
       for (let h = 0; h < HOURS; h++) {
         const x0 = snap(px(h))
@@ -475,7 +475,7 @@ export default function WeekReplay({ variant = 'full' }: { variant?: Variant }) 
           ctx.stroke()
         }
         ctx.restore()
-        ctx.strokeStyle = css(pal.star, 0.95)
+        ctx.strokeStyle = css(mixRGB(pal.heat, pal.star, 0.3), 0.95)
         ctx.lineWidth = 1.5
         ctx.strokeRect(x0 + 0.75, y0 + 0.75, x1 - x0 - 1.5, L.cellH - 1.5)
         // marker tick above the cell, in the gap
@@ -497,7 +497,7 @@ export default function WeekReplay({ variant = 'full' }: { variant?: Variant }) 
       const x = snap(px(d * 24))
       ctx.fillRect(x - 1, 0, 2, H)
     }
-    ctx.fillStyle = css(pal.star, 0.22)
+    ctx.fillStyle = css(pal.dust, 0.16)
     for (let d = 1; d < 7; d++) {
       const x = snap(px(d * 24))
       ctx.fillRect(x - 0.5, 0, 1, H)
@@ -515,7 +515,7 @@ export default function WeekReplay({ variant = 'full' }: { variant?: Variant }) 
       const x1 = px(en0)
       el.style.transform = `translate3d(${x0.toFixed(2)}px,0,0)`
       el.style.width = `${Math.max(4, x1 - x0 - 1).toFixed(2)}px`
-      el.dataset.narrow = x1 - x0 < SHORT[id].length * 5.8 + 10 ? 'true' : 'false'
+      el.dataset.narrow = x1 - x0 < SHORT[id].length * 7 + 14 ? 'true' : 'false'
       const sel = PLANS[st.plan].items.find((i) => i.id === id)!
       el.dataset.active = st.p >= sel.start && st.p < sel.end ? 'true' : 'false'
     }

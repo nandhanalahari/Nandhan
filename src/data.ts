@@ -60,6 +60,8 @@ export interface Project {
   links: ProjectLink[]
   team?: string
   featured: boolean
+  /** The project's own colour on its case study, taken from its world. */
+  accent: string
   /** Optional held-out evaluation, rendered as its own block on the case study. */
   evaluation?: { title: string; intro: string; rows: { label: string; value: string }[]; caveat: string }
 }
@@ -96,9 +98,9 @@ export const PROJECTS: Project[] = [
     ],
     role: 'I built the maintenance planner and its thermal-aware optimizer, wired in real GPU market prices, and built the Three.js data hall, price charts, hourly cost drill-down, and week report.',
     metrics: [
-      { value: '42.8%', label: 'lower weekly cost than ASAP' },
-      { value: '0 vs 5', label: 'overheats, optimized vs ASAP' },
-      { value: '0 / 100', label: 'unseen seeded weeks with an overheat' },
+      { value: '42.8%', label: 'cheaper than doing every job right away' },
+      { value: '0 vs 5', label: 'overheats, DC Router vs right away' },
+      { value: '0 / 100', label: 'test weeks where DC Router overheated' },
       { value: '~17 ms', label: 'to build and simulate a full week plan' },
     ],
     stack: ['Python', 'FastAPI', 'Pydantic', 'NVIDIA Nemotron', 'Function calling', 'Three.js', 'pytest'],
@@ -108,21 +110,22 @@ export const PROJECTS: Project[] = [
     ],
     team: 'Built in 24 hours with Fawaz Jamshed and Lokesh Reddy Penugonda.',
     featured: true,
+    accent: '#ff9f5f',
     evaluation: {
       title: 'Tested on 100 weeks it never saw',
       intro:
-        'One good demo week proves little, so both planners ran on 100 seeded weeks the optimizer was never tuned on.',
+        'One good demo week proves little, so both schedules ran on 100 random weeks DC Router was never tuned on.',
       rows: [
         { label: 'Weeks tested', value: '100' },
-        { label: 'Optimized weeks with any overheat', value: '0 of 100' },
-        { label: 'ASAP weeks with any overheat', value: '59 of 100' },
-        { label: 'Planted cooling conflicts ASAP walked into', value: '45 of 45' },
-        { label: 'Optimized cheaper than ASAP (like-for-like weeks)', value: '100%' },
-        { label: 'Median saving per week', value: '$3,091.99' },
-        { label: 'Jobs left unscheduled, ASAP vs optimized', value: '9 vs 0' },
+        { label: 'Weeks DC Router overheated', value: '0 of 100' },
+        { label: 'Weeks “right away” overheated', value: '59 of 100' },
+        { label: 'Cooling clashes “right away” walked into', value: '45 of 45' },
+        { label: 'Weeks DC Router was cheaper', value: '100%' },
+        { label: 'Typical saving per week', value: '$3,091.99' },
+        { label: 'Jobs left unscheduled, right away vs DC Router', value: '9 vs 0' },
       ],
       caveat:
-        'Every week runs on an assumed thermal and cost model, so this shows the planner is reliable inside the simulation, not in a real hall. Optimized never overheating is by construction; the informative numbers are ASAP’s catch rate and the savings.',
+        'Every week runs on a simulated hall, so this shows the planner is reliable in simulation, not yet in a real data center. DC Router never overheating is by design; the telling numbers are how often “right away” overheats and how much DC Router saves.',
     },
   },
   {
@@ -158,8 +161,9 @@ export const PROJECTS: Project[] = [
       { value: '141', label: 'airports in the risk graph' },
     ],
     stack: ['Python', 'XGBoost', 'REST API', 'METAR', 'React'],
-    links: [],
+    links: [{ label: 'Try the live demo', href: 'https://navrisk.vercel.app/' }],
     featured: true,
+    accent: '#6aa8ff',
   },
   {
     slug: 'kolana',
@@ -192,8 +196,12 @@ export const PROJECTS: Project[] = [
       { value: '512-d', label: 'face embeddings with vector search' },
     ],
     stack: ['FastAPI', 'Solana', 'InsightFace', 'MongoDB Atlas Vector Search', 'Gemini 2.5 Flash', 'ElevenLabs'],
-    links: [{ label: 'Source on GitHub', href: 'https://github.com/nandhanalahari/Kolana' }],
+    links: [
+      { label: 'Source on GitHub', href: 'https://github.com/nandhanalahari/Kolana' },
+      { label: 'Devpost', href: 'https://devpost.com/software/kolana' },
+    ],
     featured: true,
+    accent: '#4cc6cf',
   },
   {
     slug: 'memeqa',
@@ -229,6 +237,7 @@ export const PROJECTS: Project[] = [
     stack: ['PyTorch', 'Vision-language models', 'LoRA', 'Adversarial filtering'],
     links: [{ label: 'Read the paper', href: 'https://aclanthology.org/2025.acl-long.927' }],
     featured: true,
+    accent: '#f2b99c',
   },
   {
     slug: 'nestor',
@@ -263,6 +272,7 @@ export const PROJECTS: Project[] = [
     stack: ['Python', 'XGBoost', 'Mean-variance optimization', 'FRED', 'Gemini'],
     links: [{ label: 'Source on GitHub', href: 'https://github.com/nandhanalahari/Nestor' }],
     featured: false,
+    accent: '#d9b36c',
   },
 ]
 

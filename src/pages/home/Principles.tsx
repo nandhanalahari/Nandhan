@@ -24,15 +24,23 @@ export default function Principles() {
     if (!el) return
     const items = [...el.querySelectorAll<HTMLElement>('.pin')]
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
     return onPins(({ pts, on }) => {
       const wide = window.innerWidth >= 1024
-      el.style.setProperty('--on', String(wide ? on : 0))
+      // The cards live in a fixed layer but the heading scrolls with the page: only let them
+      // in once the section has landed (heading at the top), and let them go as soon as it leaves.
+      const sec = ref.current
+      const top = sec ? sec.getBoundingClientRect().top : 0
+      const vh = window.innerHeight
+      const landed = clamp01(1 - (Math.abs(top) - 0.04 * vh) / (0.12 * vh))
+      const gate = Math.min(on, landed)
+      el.style.setProperty('--on', String(wide ? gate : 0))
       if (!wide) return
       items.forEach((it, i) => {
         const p = pts[i]
         if (!p) return
-        // each star comes alive in turn as the camera settles in
-        const k = reduced ? (on > 0.5 ? 1 : 0) : Math.min(1, Math.max(0, (on - 0.55 - i * 0.07) / 0.25))
+        // each star comes alive in turn as the section settles in
+        const k = reduced ? (gate > 0.5 ? 1 : 0) : clamp01((gate - 0.35 - i * 0.1) / 0.3)
         it.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`
         it.style.setProperty('--k', k.toFixed(3))
         it.style.visibility = p.visible && k > 0.001 ? 'visible' : 'hidden'

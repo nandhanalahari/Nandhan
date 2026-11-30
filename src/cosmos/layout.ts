@@ -138,10 +138,10 @@ export const CONSTELLATION = (() => {
   // compact enough that the camera framing it stands well outside the planetary system (which stays behind the lens)
   const k = 0.58
   const flat: [number, number][] = [
-    [-168, -52],
-    [-54, 74],
-    [48, -30],
-    [164, 62],
+    [-226, -52],
+    [-74, 74],
+    [64, -30],
+    [220, 62],
   ]
   const stars = flat.map(([x, y]) => dir.clone().multiplyScalar(dist).addScaledVector(right, x * k).addScaledVector(up, y * k))
   const center = dir.clone().multiplyScalar(dist).addScaledVector(up, 10 * k)

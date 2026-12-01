@@ -215,6 +215,21 @@
   font-size: 0.8125rem;
 }
 
+/* "click" for a mouse, "tap" for a finger */
+.wl__hint-touch {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .wl__hint-mouse {
+    display: none;
+  }
+
+  .wl__hint-touch {
+    display: inline;
+  }
+}
+
 .wl__hint-dot {
   width: 7px;
   height: 7px;
@@ -273,6 +288,11 @@
     position: relative;
     inset: auto;
     margin-top: 8px;
+  }
+
+  /* out of flow still counts as scrollable overflow: clip it, or the closed page scrolls into empty space */
+  .wl:not([data-open]) {
+    overflow: clip;
   }
 
   .wl__stage {

@@ -471,6 +471,8 @@
   place-items: center;
   min-height: 90svh;
   padding-inline: var(--edge-end);
+  /* the line scales up as it passes; never let that widen the page */
+  overflow-x: clip;
 }
 
 .dive__line {
@@ -585,6 +587,11 @@
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   backdrop-filter: blur(14px) saturate(140%);
   font-size: var(--t-sm);
+}
+
+/* inline links: a taller hit area without moving the text */
+.also .link {
+  padding-block: 12px;
 }
 
 /* ----------------------------------------------------------------- now */
@@ -907,6 +914,7 @@
   text-decoration-color: var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
+  padding-block: 10px;
   transition:
     color var(--d-fast) var(--ease-out),
     text-decoration-color var(--d-fast) var(--ease-out);

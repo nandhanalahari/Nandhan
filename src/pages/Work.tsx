@@ -143,7 +143,10 @@ export default function Work() {
         </h1>
         <p className="wl__hint">
           <span className="wl__hint-dot" aria-hidden="true" />
-          click a world to open it
+          <span>
+            <span className="wl__hint-mouse">click</span>
+            <span className="wl__hint-touch">tap</span> a world to open it
+          </span>
         </p>
       </header>
 

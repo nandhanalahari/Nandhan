@@ -33,7 +33,7 @@ function Portrait() {
         <span className="planet__moon planet__moon--small" />
       </span>
       <span className="planet__glow" aria-hidden="true" />
-      <img className="planet__photo" src="/nandhan.png" width={800} height={800} decoding="async" alt="Portrait of Nandhan Alahari" />
+      <img className="planet__photo" src="/nandhan.jpg" width={800} height={800} decoding="async" alt="Portrait of Nandhan Alahari" />
       <ul className="planet__sats" aria-label="At a glance">
         {SATELLITES.map((s) => (
           <li key={s.label} className={`sat sat--${s.at}`}>

@@ -21,7 +21,7 @@ export const PROFILE = {
   gpa: '4.0',
   /** One line, used in hero and meta description. */
   pitch: 'I build machine learning systems and the software that makes them usable, from research benchmarks to production pipelines.',
-  status: 'Open to software engineering and machine learning internships',
+  status: 'Open to product design, software engineering, and machine learning internships',
 }
 
 export interface Metric {

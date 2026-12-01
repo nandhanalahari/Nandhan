@@ -744,9 +744,28 @@
   gap: 32px clamp(20px, 3vw, 40px);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 640px) {
   .ko {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* narrow three-up: equal boxes sized to the fullest card, not a ratio the text outgrows */
+@media (min-width: 640px) and (max-width: 899.98px) {
+  .ko .ko__art {
+    aspect-ratio: auto;
+    min-height: 210px;
+  }
+}
+
+/* stacked on phones: wider, shorter cards so each step isn't a mostly empty screen */
+@media (max-width: 639.98px) {
+  .ko .ko__art {
+    aspect-ratio: 16 / 10;
+  }
+
+  .ko__face {
+    width: 34%;
   }
 }
 
@@ -754,8 +773,8 @@
   position: relative;
   display: grid;
   place-items: center;
+  /* a shape, not a cage: visible overflow lets the box grow if its content needs more room */
   aspect-ratio: 4 / 3;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background:

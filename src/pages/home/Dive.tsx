@@ -30,7 +30,8 @@ export default function Dive() {
       // 0 when the line is centred in the viewport; -1 / +1 a viewport before / after.
       const p = (vh / 2 - (r.top + r.height / 2)) / vh
       line.style.opacity = (1 - smoothstep(0.14, 0.52, Math.abs(p))).toFixed(3)
-      line.style.transform = `scale(${(1 + p * 0.14).toFixed(4)})`
+      // stop growing once it has faded, so it never pushes past a phone edge
+      line.style.transform = `scale(${(1 + Math.max(-0.55, Math.min(0.55, p)) * 0.14).toFixed(4)})`
     }
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
